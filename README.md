@@ -9,6 +9,10 @@ npm run dev
 
 `npm test` valida os dados e as traduções, e `npm run build` gera a versão estática em `dist/`.
 
+## Publicação
+
+O site fica no Cloudflare. `npm run deploy` testa, gera e publica a versão atual, com a configuração de `wrangler.jsonc`. Enviar código ao GitHub não publica sozinho.
+
 ## Idiomas
 
 Na primeira visita, o site usa o idioma do navegador: português para `pt*`, inglês para os demais. O seletor no topo do mapa troca o idioma na hora, e a escolha fica salva.
