@@ -121,6 +121,7 @@ summary::-webkit-details-marker { display: none; }
 .link { color: var(--soft); min-height: 34px; display: inline-flex; gap: 6px; align-items: center; }
 .link:hover:not(:disabled), .sources summary:hover { color: var(--ink); text-decoration: underline; }
 .link:disabled { opacity: .55; cursor: default; }
+a.link { text-decoration: none; }
 .sources { display: contents; }
 .sources summary { padding: 7px 0; color: var(--soft); }
 .sources p { flex-basis: 100%; padding-bottom: 8px; }

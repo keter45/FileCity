@@ -17,11 +17,12 @@ O site fica no Cloudflare Pages, em <https://filecity.pages.dev>. `npm run deplo
 
 `npm run build` roda `scripts/build-seo.mjs`, que prepara `dist/` para os buscadores:
 
-- uma página por idioma, `/` em inglês e `/pt/` em português, com título, descrição, `canonical` e `hreflang` próprios;
-- `sitemap.xml`, `robots.txt` e `404.html`. Sem o `404.html`, o Cloudflare repete a página inicial em qualquer endereço errado;
-- a rota em texto dentro de `<noscript>`, para quem abre sem JavaScript.
+- mapa e guia escrito em cada idioma (`/` e `/guide/` em inglês, `/pt/` e `/pt/guia/` em português), com título, descrição, `canonical` e `hreflang` próprios;
+- `sitemap.xml`, `robots.txt` e `404.html`. Sem o `404.html`, o Cloudflare repete a página inicial em qualquer endereço errado.
 
-O endereço do site fica em `SITE`, em `src/i18n/lang.ts`. Os títulos e as descrições ficam em `src/i18n/ui.ts` (`seoTitle` e `description`). As imagens de compartilhamento são `public/share-pt.jpg` e `public/share-en.jpg`, com 1200 × 630 px.
+O guia escrito tem a rota inteira em texto, que é o que a busca consegue ler. Ele usa os dados de `objectives.ts`, então muda junto com o mapa. O modelo da página fica em `scripts/guide.mjs`, e o link "Guia escrito" fica no rodapé do painel.
+
+O endereço do site fica em `SITE`, em `src/i18n/lang.ts`. Os títulos e as descrições ficam em `src/i18n/ui.ts` (`seoTitle` e `description`, também dentro de `guide`). As imagens de compartilhamento são `public/share-pt.jpg` e `public/share-en.jpg`, com 1200 × 630 px.
 
 ## Idiomas
 

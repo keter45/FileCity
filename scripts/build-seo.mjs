@@ -1,12 +1,12 @@
 // Prepara dist/ para os buscadores, depois do vite build: uma página por idioma, sitemap, robots e 404.
 import fs from 'node:fs'
-import { OBJECTIVES, PHASES } from '../src/data/objectives.ts'
-import { REGION_BY_ID, TILE_BY_ID } from '../src/data/world.ts'
 import { LANGS, LANG_INFO, SITE } from '../src/i18n/lang.ts'
 import { UI } from '../src/i18n/ui.ts'
+import { esc, guidePage } from './guide.mjs'
 
-const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
-const url = (lang) => SITE + LANG_INFO[lang].path
+/** Cada página existe em todos os idiomas: `path` é o mapa, `guide` é o guia escrito. */
+const PAGES = ['path', 'guide']
+const url = (lang, page) => SITE + LANG_INFO[lang][page]
 const DEFAULT = 'en'
 
 const template = fs.readFileSync('dist/index.html', 'utf8')
@@ -15,40 +15,42 @@ const swap = (html, from, to) => {
   return html.replace(from, () => to)
 }
 
-const alternates = [...LANGS.map((l) => [l, url(l)]), ['x-default', url(DEFAULT)]]
+const alternates = (page) => [...LANGS.map((l) => [l, url(l, page)]), ['x-default', url(DEFAULT, page)]]
 
-function head(lang) {
+function head(lang, page) {
   const ui = UI[lang]
+  const { seoTitle, description } = page === 'guide' ? ui.guide : ui
   const image = `${SITE}/share-${lang}.jpg`
   const meta = (attr, name, content) => `<meta ${attr}="${name}" content="${esc(content)}" />`
   return [
-    `<link rel="canonical" href="${url(lang)}" />`,
-    ...alternates.map(([code, href]) => `<link rel="alternate" hreflang="${code}" href="${href}" />`),
+    `<link rel="canonical" href="${url(lang, page)}" />`,
+    ...alternates(page).map(([code, href]) => `<link rel="alternate" hreflang="${code}" href="${href}" />`),
     '<link rel="apple-touch-icon" href="/favicon.png" />',
-    meta('property', 'og:type', 'website'),
+    meta('property', 'og:type', page === 'guide' ? 'article' : 'website'),
     meta('property', 'og:site_name', 'File City'),
-    meta('property', 'og:title', ui.seoTitle),
-    meta('property', 'og:description', ui.description),
-    meta('property', 'og:url', url(lang)),
+    meta('property', 'og:title', seoTitle),
+    meta('property', 'og:description', description),
+    meta('property', 'og:url', url(lang, page)),
     meta('property', 'og:locale', LANG_INFO[lang].html === 'en' ? 'en_US' : LANG_INFO[lang].html.replace('-', '_')),
     meta('property', 'og:image', image),
     meta('property', 'og:image:width', '1200'),
     meta('property', 'og:image:height', '630'),
     meta('property', 'og:image:alt', ui.title),
     meta('name', 'twitter:card', 'summary_large_image'),
-    `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'File City', alternateName: ui.title, url: url(lang), inLanguage: LANG_INFO[lang].html }).replace(/</g, '\\u003c')}</script>`,
-    '<noscript><style>html, body { height: auto; overflow: auto } #root { display: none } .guide { max-width: 70ch; margin: auto; padding: 24px; background: #fff } .guide li, .guide h2 { margin: 12px 0 }</style></noscript>',
+    ...(page === 'guide' ? [] : [`<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'File City', alternateName: ui.title, url: url(lang, page), inLanguage: LANG_INFO[lang].html }).replace(/</g, '\\u003c')}</script>`,
+    '<noscript><style>#root { display: none } .guide { max-width: 70ch; margin: auto; padding: 24px; background: #fff }</style></noscript>']),
   ].join('\n    ')
 }
 
-/** A rota em texto, para quem abre sem JavaScript. É o mesmo conteúdo do painel. */
-function guide(lang) {
-  const place = (o) => { const tile = TILE_BY_ID.get(o.tile); return `${REGION_BY_ID.get(tile.region).name}, ${tile.name[lang]}` }
-  const phases = PHASES.map((name, p) => `<h2>${esc(name[lang])}</h2><ul>${OBJECTIVES.filter((o) => o.phase === p)
-    .map((o) => `<li><strong>${esc(o[lang].name)}</strong> (${esc(place(o))}): ${esc(o[lang].goal)}</li>`).join('')}</ul>`)
-  const others = LANGS.filter((l) => l !== lang).map((l) => `<a href="${LANG_INFO[l].path}" hreflang="${LANG_INFO[l].html}">${LANG_INFO[l].name}</a>`)
-  return `<noscript><div class="guide"><h1>${esc(UI[lang].title)}</h1><p>${esc(UI[lang].description)}</p><p>${others.join(' ')}</p>${phases.join('')}</div></noscript>`
+/** Para quem abre sem JavaScript: o mapa não funciona, mas o guia escrito sim. */
+const fallback = (lang) => `<noscript><div class="guide"><h1>${esc(UI[lang].title)}</h1><p>${esc(UI[lang].description)}</p><p><a href="${LANG_INFO[lang].guide}">${esc(UI[lang].guide.link)}</a></p></div></noscript>`
+
+const built = (name) => {
+  const file = fs.readdirSync('dist/assets').find((f) => f.startsWith(name) && f.endsWith('.woff2'))
+  if (!file) throw new Error(`falta a fonte ${name} em dist/assets`)
+  return `/assets/${file}`
 }
+const fonts = { display: built('jersey-15-latin-400-normal'), body: built('atkinson-hyperlegible-next-latin-wght-normal') }
 
 for (const lang of LANGS) {
   if (!fs.existsSync(`dist/share-${lang}.jpg`)) throw new Error(`falta public/share-${lang}.jpg`)
@@ -57,17 +59,19 @@ for (const lang of LANGS) {
   html = swap(html, '<html lang="en">', `<html lang="${LANG_INFO[lang].html}">`)
   html = swap(html, '<title>Digimon World Map</title>', `<title>${esc(ui.seoTitle)}</title>`)
   html = swap(html, '<meta name="description" content="" />', `<meta name="description" content="${esc(ui.description)}" />`)
-  html = swap(html, '<!--seo-->', head(lang))
-  html = swap(html, '<!--guide-->', guide(lang))
+  html = swap(html, '<!--seo-->', head(lang, 'path'))
+  html = swap(html, '<!--guide-->', fallback(lang))
   fs.mkdirSync(`dist${LANG_INFO[lang].path}`, { recursive: true })
   fs.writeFileSync(`dist${LANG_INFO[lang].path}index.html`, html)
+  fs.mkdirSync(`dist${LANG_INFO[lang].guide}`, { recursive: true })
+  fs.writeFileSync(`dist${LANG_INFO[lang].guide}index.html`, guidePage(lang, { tags: head(lang, 'guide'), fonts }))
 }
 
 fs.writeFileSync('dist/robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`)
-const links = alternates.map(([code, href]) => `    <xhtml:link rel="alternate" hreflang="${code}" href="${href}"/>`).join('\n')
+const links = (page) => alternates(page).map(([code, href]) => `    <xhtml:link rel="alternate" hreflang="${code}" href="${href}"/>`).join('\n')
 fs.writeFileSync('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-${LANGS.map((l) => `  <url>\n    <loc>${url(l)}</loc>\n${links}\n  </url>`).join('\n')}
+${PAGES.flatMap((page) => LANGS.map((l) => `  <url>\n    <loc>${url(l, page)}</loc>\n${links(page)}\n  </url>`)).join('\n')}
 </urlset>
 `)
 
@@ -96,4 +100,4 @@ fs.writeFileSync('dist/404.html', `<!doctype html>
   </body>
 </html>
 `)
-console.log(`ok: ${LANGS.length} páginas, sitemap, robots e 404`)
+console.log(`ok: ${LANGS.length * PAGES.length} páginas, sitemap, robots e 404`)

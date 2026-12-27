@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { ArrowUpRight, BicepsFlexed, Check, ChevronRight, Clock, ListChecks, Lock, MapPin, Sparkles, Trophy, X } from 'lucide-react'
 import { NANIMON_IDS, OBJECTIVES, PHASES, PP_MILESTONES, type Objective } from '../data/objectives.ts'
 import { TILE_BY_ID, REGION_BY_ID } from '../data/world.ts'
+import { LANG_INFO } from '../i18n/lang.ts'
 import { useLang } from '../i18n/useLang.ts'
 import type { Status } from '../lib/progress.ts'
 import type { Saved } from '../lib/store.ts'
@@ -121,6 +122,7 @@ export function SidePanel({ done, pp, statuses, next, readyCount, onToggle, onGo
       </div>
       <footer>
         <button type="button" className="link" onClick={() => dialog.current?.showModal()} disabled={!done.size}>{ui.reset}</button>
+        <a className="link" href={LANG_INFO[lang].guide}>{ui.guide.link}</a>
         <details className="sources"><summary>{ui.sources}</summary>
           <p><a href="https://fliegenfuerst.github.io/dw1/recruitment/" target="_blank" rel="noreferrer">Recruitment Helper</a>, <a href="https://digiworldwiki.com/en/maps/" target="_blank" rel="noreferrer">DigiWorldWiki</a>, <a href="https://almarsguides.com/retro/walkthroughs/ps1/games/digimonworld/" target="_blank" rel="noreferrer">Almar's Guides</a>{ui.sourcesAnd}<a href="https://criticalhits.com.br/detonados/digimon-world-ps1-detonado/" target="_blank" rel="noreferrer">Critical Hits</a>. {ui.sourcesText}</p>
         </details>

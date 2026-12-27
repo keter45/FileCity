@@ -14,10 +14,10 @@ export const each = (make: (lang: Lang) => string): Text => ({ pt: make('pt'), e
 /** Endereço público, usado nas tags de busca. Sem barra no fim. */
 export const SITE = 'https://filecity.pages.dev'
 
-/** Nome de cada idioma nele mesmo, código curto, valor do atributo `lang` e endereço da página. */
-export const LANG_INFO: Record<Lang, { name: string; code: string; html: string; path: string }> = {
-  pt: { name: 'Português', code: 'PT', html: 'pt-BR', path: '/pt/' },
-  en: { name: 'English', code: 'EN', html: 'en', path: '/' },
+/** Nome de cada idioma nele mesmo, código curto, valor do atributo `lang` e endereços do mapa e do guia escrito. */
+export const LANG_INFO: Record<Lang, { name: string; code: string; html: string; path: string; guide: string }> = {
+  pt: { name: 'Português', code: 'PT', html: 'pt-BR', path: '/pt/', guide: '/pt/guia/' },
+  en: { name: 'English', code: 'EN', html: 'en', path: '/', guide: '/guide/' },
 }
 
 export const isLang = (x: unknown): x is Lang => LANGS.includes(x as Lang)
