@@ -12,7 +12,7 @@ export const same = (name: string): Text => ({ pt: name, en: name })
 export const each = (make: (lang: Lang) => string): Text => ({ pt: make('pt'), en: make('en') })
 
 /** Endereço público, usado nas tags de busca. Sem barra no fim. */
-export const SITE = 'https://filecity.pages.dev'
+export const SITE = 'https://fileisland.pages.dev'
 
 /** Nome de cada idioma nele mesmo, código curto, valor do atributo `lang` e endereços do mapa e do guia escrito. */
 export const LANG_INFO: Record<Lang, { name: string; code: string; html: string; path: string; guide: string }> = {

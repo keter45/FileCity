@@ -27,7 +27,7 @@ function head(lang, page) {
     ...alternates(page).map(([code, href]) => `<link rel="alternate" hreflang="${code}" href="${href}" />`),
     '<link rel="apple-touch-icon" href="/favicon.png" />',
     meta('property', 'og:type', page === 'guide' ? 'article' : 'website'),
-    meta('property', 'og:site_name', 'File City'),
+    meta('property', 'og:site_name', 'File Island'),
     meta('property', 'og:title', seoTitle),
     meta('property', 'og:description', description),
     meta('property', 'og:url', url(lang, page)),
@@ -37,7 +37,7 @@ function head(lang, page) {
     meta('property', 'og:image:height', '630'),
     meta('property', 'og:image:alt', ui.title),
     meta('name', 'twitter:card', 'summary_large_image'),
-    ...(page === 'guide' ? [] : [`<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'File City', alternateName: ui.title, url: url(lang, page), inLanguage: LANG_INFO[lang].html }).replace(/</g, '\\u003c')}</script>`,
+    ...(page === 'guide' ? [] : [`<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'File Island', alternateName: ui.title, url: url(lang, page), inLanguage: LANG_INFO[lang].html }).replace(/</g, '\\u003c')}</script>`,
     '<noscript><style>#root { display: none } .guide { max-width: 70ch; margin: auto; padding: 24px; background: #fff }</style></noscript>']),
   ].join('\n    ')
 }
@@ -83,7 +83,7 @@ fs.writeFileSync('dist/404.html', `<!doctype html>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <title>404 | File City</title>
+    <title>404 | File Island</title>
     <style>
       body { box-sizing: border-box; margin: 0; min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; text-align: center; background: #1691ac; color: #fff; font: 600 20px/1.4 system-ui, sans-serif }
       img { image-rendering: pixelated }

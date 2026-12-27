@@ -24,7 +24,21 @@ const DEFAULT: Saved = {
   layout: 'simple',
 }
 
+/** O site antigo (filecity.pages.dev) manda o progresso no fim do link, porque cada endereço guarda o seu. */
+const MOVED = '#from-filecity='
+function receive() {
+  if (!location.hash.startsWith(MOVED)) return
+  const [sent, tile = ''] = location.hash.slice(MOVED.length).split('&at=')
+  history.replaceState(null, '', location.pathname + location.search + (tile && '#' + tile))
+  const here = JSON.parse(localStorage.getItem(KEY) ?? 'null')
+  // Quem já começou aqui não perde nada.
+  if (here?.done?.length || here?.learned?.length || here?.partner) return
+  const raw = JSON.parse(decodeURIComponent(sent))
+  if (raw && Array.isArray(raw.done)) localStorage.setItem(KEY, JSON.stringify(raw))
+}
+
 function load(): Saved {
+  try { receive() } catch { /* link incompleto: segue com o que já existe aqui */ }
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null')
     // Progresso salvo antes de uma etapa nova existir: completa o que vem obrigatoriamente antes.

@@ -11,7 +11,13 @@ npm run dev
 
 ## Publicação
 
-O site fica no Cloudflare Pages, em <https://filecity.pages.dev>. `npm run deploy` testa, gera e publica a versão atual, com a configuração de `wrangler.jsonc`. Enviar código ao GitHub não publica sozinho.
+O site fica no Cloudflare Pages, em <https://fileisland.pages.dev>. `npm run deploy` testa, gera e publica a versão atual, com a configuração de `wrangler.jsonc`. Enviar código ao GitHub não publica sozinho.
+
+O endereço antigo, `filecity.pages.dev`, só redireciona para o novo e leva junto o progresso salvo (`receive`, em `src/lib/store.ts`). Os arquivos dele estão em `filecity-redirect/`. Para publicar de novo:
+
+```powershell
+npx wrangler@4 pages deploy filecity-redirect --project-name filecity --branch main
+```
 
 ## Busca do Google
 

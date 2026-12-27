@@ -1,0 +1,9 @@
+/guide https://fileisland.pages.dev/guide/ 301
+/guide/ https://fileisland.pages.dev/guide/ 301
+/pt/guia https://fileisland.pages.dev/pt/guia/ 301
+/pt/guia/ https://fileisland.pages.dev/pt/guia/ 301
+/robots.txt https://fileisland.pages.dev/robots.txt 301
+/sitemap.xml https://fileisland.pages.dev/sitemap.xml 301
+/share-pt.jpg https://fileisland.pages.dev/share-pt.jpg 301
+/share-en.jpg https://fileisland.pages.dev/share-en.jpg 301
+/assets/* https://fileisland.pages.dev/assets/:splat 301
