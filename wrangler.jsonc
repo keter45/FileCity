@@ -2,6 +2,6 @@
   "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
   "name": "filecity",
   "compatibility_date": "2026-12-17",
-  // Site estático: só os arquivos de dist, sem código no servidor.
-  "assets": { "directory": "./dist" }
+  // Site estático no Cloudflare Pages: só os arquivos de dist.
+  "pages_build_output_dir": "./dist"
 }

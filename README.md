@@ -11,7 +11,7 @@ npm run dev
 
 ## Publicação
 
-O site fica no Cloudflare. `npm run deploy` testa, gera e publica a versão atual, com a configuração de `wrangler.jsonc`. Enviar código ao GitHub não publica sozinho.
+O site fica no Cloudflare Pages, em <https://filecity.pages.dev>. `npm run deploy` testa, gera e publica a versão atual, com a configuração de `wrangler.jsonc`. Enviar código ao GitHub não publica sozinho.
 
 ## Idiomas
 
