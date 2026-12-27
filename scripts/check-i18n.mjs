@@ -2,7 +2,7 @@
 import fs from 'node:fs'
 import { EDGES, TILES, TRAVEL } from '../src/data/world.ts'
 import { OBJECTIVES, PHASES, PP_MILESTONES } from '../src/data/objectives.ts'
-import { LANGS, LANG_INFO, pickLang } from '../src/i18n/lang.ts'
+import { LANGS, LANG_INFO, pickLang, startLang } from '../src/i18n/lang.ts'
 import { UI } from '../src/i18n/ui.ts'
 
 const problems = []
@@ -65,6 +65,7 @@ expect(UI.en.marked('Shellmon', 2), 'Shellmon and 2 earlier steps marked')
 expect(UI.pt.opened(['A', 'B', 'C']), 'Abriu 3 regiões!')
 expect(UI.en.opened(['A', 'B']), 'Opened A and B!')
 for (const [browser, want] of [['pt-BR', 'pt'], ['pt', 'pt'], ['PT-pt', 'pt'], ['en-US', 'en'], ['es', 'en'], ['ptx', 'en'], [undefined, 'en']]) expect(pickLang(browser), want)
+for (const [path, saved, browser, want] of [['/', undefined, 'en-US', 'en'], ['/', undefined, 'pt-BR', 'pt'], ['/', 'en', 'pt-BR', 'en'], ['/pt/', undefined, 'en-US', 'pt'], ['/pt/', 'en', 'en-US', 'pt'], ['/ptx', undefined, 'en', 'en']]) expect(startLang(path, saved, browser), want)
 
 // Texto escrito direto no componente não acompanha a troca de idioma.
 for (const file of ['src/App.tsx', ...fs.readdirSync('src/components').map((f) => 'src/components/' + f)]) {

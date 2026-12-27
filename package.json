@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/build-seo.mjs",
     "preview": "vite preview",
     "deploy": "npm test && npm run build && npx --yes wrangler@4 pages deploy --branch main",
     "test": "node scripts/check-data.mjs && node scripts/check-i18n.mjs && node scripts/check-moves.mjs && node scripts/check-evolution.mjs"

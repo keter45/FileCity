@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { ArrowUp, BicepsFlexed, House, ListChecks, Maximize, Minus, Plus, Undo2 } from 'lucide-react'
 import { OBJECTIVES, OBJ_BY_ID } from './data/objectives.ts'
 import { REGION_BY_ID, TILES, TILE_BY_ID } from './data/world.ts'
-import { LANG_INFO, pickLang } from './i18n/lang.ts'
+import { LANG_INFO, SITE, startLang, type Lang } from './i18n/lang.ts'
 import { UI, type Ui } from './i18n/ui.ts'
 import { LangContext } from './i18n/useLang.ts'
 import { accessOf, gateFor, type Access } from './lib/access.ts'
@@ -30,12 +30,19 @@ const ALL: ReadonlySet<string> = new Set(TILES.map((t) => t.id))
 
 export function App() {
   const [saved, patch] = useSaved()
-  const lang = saved.lang ?? pickLang(navigator.language)
+  const [lang, setLang] = useState<Lang>(() => startLang(location.pathname, saved.lang, navigator.language))
   const ui = UI[lang]
   useLayoutEffect(() => {
     document.documentElement.lang = LANG_INFO[lang].html
-    document.title = ui.title
+    document.title = ui.seoTitle
     document.querySelector('meta[name="description"]')?.setAttribute('content', ui.description)
+    // Cada idioma tem o próprio endereço. Voltar no histórico não pode deixar o do outro.
+    const { path } = LANG_INFO[lang]
+    document.querySelector('link[rel="canonical"]')?.setAttribute('href', SITE + path)
+    const sync = () => { if (location.pathname !== path) history.replaceState(history.state, '', path + location.search + location.hash) }
+    sync()
+    addEventListener('popstate', sync)
+    return () => removeEventListener('popstate', sync)
   }, [lang, ui])
   const { id: selected, open, close } = useSelection(isTile)
   const [far, setFar] = useState(false)
@@ -192,7 +199,7 @@ export function App() {
         {evolving && <div className="board" key={grown?.id} ref={board}>{!raising ? <LimitsOverview onPick={setPartner} /> : grown && <EvolutionBoard key={grown.id} partner={grown} raising={raising} goal={saved.goal ?? null} onGoal={(goal) => patch({ goal })} listed={saved.listed} onListed={(listed) => patch({ listed })} />}</div>}
         <div className="stage">
           {!evolving && <SearchBox visible={visible} onGo={go} />}
-          <LangPicker onLang={(l) => patch({ lang: l })} />
+          <LangPicker onLang={(l) => { setLang(l); patch({ lang: l }) }} />
           {!moving && !evolving && <LayerBar layers={saved.layers} hideDone={saved.hideDone} reveal={saved.reveal} onLayer={(l: Layer) => patch({ layers: { ...saved.layers, [l]: !saved.layers[l] } })} onHideDone={() => patch({ hideDone: !saved.hideDone })} onReveal={() => patch({ reveal: !saved.reveal })} compact={saved.layout === 'simple'} onCompact={() => patch({ layout: saved.layout === 'real' ? 'simple' : 'real' })} />}
           {!evolving && <div className="zoom">
             <button type="button" className="home-btn frame" onClick={goHome} aria-label={ui.backHome}><House aria-hidden /><span>File City</span><ArrowUp className="needle" aria-hidden /></button>

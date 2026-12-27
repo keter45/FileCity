@@ -4,7 +4,8 @@ import type { Lang, Localized } from './lang.ts'
 const pt = {
   id: 'pt' as Lang,
   title: 'Mapa de Digimon World',
-  description: 'Mapa interativo de Digimon World (PS1) com recrutas, itens de missão, banheiros e progresso.',
+  seoTitle: 'Mapa de Digimon World (PS1): recrutas, golpes e evoluções',
+  description: 'Mapa interativo de Digimon World 1 (PS1): onde recrutar cada Digimon, itens de missão, banheiros, golpes e requisitos de evolução. Salva seu progresso.',
   language: 'Idioma (Language)',
 
   // Mapa
@@ -241,7 +242,8 @@ export type Ui = typeof pt
 const en: Ui = {
   id: 'en',
   title: 'Digimon World Map',
-  description: 'Interactive map of Digimon World (PS1) with recruits, quest items, toilets and progress tracking.',
+  seoTitle: 'Digimon World Map (PS1): Recruits, Moves and Evolutions',
+  description: 'Interactive map of Digimon World 1 (PS1): where to recruit every Digimon, quest items, toilets, moves and evolution requirements. Saves your progress.',
   language: 'Language (Idioma)',
 
   home: 'Start',

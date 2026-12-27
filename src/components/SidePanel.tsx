@@ -61,12 +61,12 @@ export function SidePanel({ done, pp, statuses, next, readyCount, onToggle, onGo
       </section>
       <div className="book frame">
       <div className="tabs" role="tablist" aria-label={ui.objectives}>
-        <button type="button" role="tab" id="tab-next" aria-controls="pane" aria-selected={tab === 'next'} onClick={() => setTab('next')}>{ui.tabNow}</button>
-        <button type="button" role="tab" id="tab-route" aria-controls="pane" aria-selected={tab === 'route'} onClick={() => setTab('route')}>{ui.tabRoute}</button>
+        <button type="button" role="tab" id="tab-next" aria-controls="pane-next" aria-selected={tab === 'next'} onClick={() => setTab('next')}>{ui.tabNow}</button>
+        <button type="button" role="tab" id="tab-route" aria-controls="pane-route" aria-selected={tab === 'route'} onClick={() => setTab('route')}>{ui.tabRoute}</button>
       </div>
-      <div className="pane" id="pane" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-        {tab === 'next' ? (
-          next.length ? (
+      {/* As duas abas ficam na página, e a fechada só some da vista: assim a busca lê a rota inteira. */}
+      <div className="pane" id="pane-next" role="tabpanel" aria-labelledby="tab-next" hidden={tab !== 'next'}>
+        {next.length ? (
             <>
               <button type="button" className="next-card" onClick={() => onGo(first.tile)}>
                 <span className="scene"><img src={screenUrl(TILE_BY_ID.get(first.tile)!.img)} alt="" /></span>
@@ -92,9 +92,10 @@ export function SidePanel({ done, pp, statuses, next, readyCount, onToggle, onGo
               </ol>
               {readyCount > next.length && <p className="more-ready">{ui.moreReady(readyCount - next.length)}</p>}
             </>
-          ) : <div className="finish"><Trophy aria-hidden /><strong>{ui.allDone}</strong><p>{ui.allDoneText}</p></div>
-        ) : (
-          PHASES.map((name, p) => {
+          ) : <div className="finish"><Trophy aria-hidden /><strong>{ui.allDone}</strong><p>{ui.allDoneText}</p></div>}
+      </div>
+      <div className="pane" id="pane-route" role="tabpanel" aria-labelledby="tab-route" hidden={tab !== 'route'}>
+        {PHASES.map((name, p) => {
             const list = OBJECTIVES.filter((o) => o.phase === p)
             const n = list.filter((o) => done.has(o.id)).length
             return (
@@ -116,8 +117,7 @@ export function SidePanel({ done, pp, statuses, next, readyCount, onToggle, onGo
                 </ul>
               </details>
             )
-          })
-        )}
+          })}
       </div>
       <footer>
         <button type="button" className="link" onClick={() => dialog.current?.showModal()} disabled={!done.size}>{ui.reset}</button>

@@ -13,9 +13,19 @@ npm run dev
 
 O site fica no Cloudflare Pages, em <https://filecity.pages.dev>. `npm run deploy` testa, gera e publica a versão atual, com a configuração de `wrangler.jsonc`. Enviar código ao GitHub não publica sozinho.
 
+## Busca do Google
+
+`npm run build` roda `scripts/build-seo.mjs`, que prepara `dist/` para os buscadores:
+
+- uma página por idioma, `/` em inglês e `/pt/` em português, com título, descrição, `canonical` e `hreflang` próprios;
+- `sitemap.xml`, `robots.txt` e `404.html`. Sem o `404.html`, o Cloudflare repete a página inicial em qualquer endereço errado;
+- a rota em texto dentro de `<noscript>`, para quem abre sem JavaScript.
+
+O endereço do site fica em `SITE`, em `src/i18n/lang.ts`. Os títulos e as descrições ficam em `src/i18n/ui.ts` (`seoTitle` e `description`). As imagens de compartilhamento são `public/share-pt.jpg` e `public/share-en.jpg`, com 1200 × 630 px.
+
 ## Idiomas
 
-Na primeira visita, o site usa o idioma do navegador: português para `pt*`, inglês para os demais. O seletor no topo do mapa troca o idioma na hora, e a escolha fica salva.
+Cada idioma tem o próprio endereço, e `/pt/` abre sempre em português. Na raiz vale a escolha salva ou, na primeira visita, o idioma do navegador: português para `pt*`, inglês para os demais. O seletor no topo do mapa troca o idioma e o endereço na hora, e a escolha fica salva.
 
 | Texto | Onde fica |
 | --- | --- |
