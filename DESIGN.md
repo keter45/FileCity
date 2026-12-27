@@ -43,7 +43,7 @@ Direção: **File Island em plena luz do dia, com a cara da caixa japonesa do jo
 - **Modo Golpes.** Com um golpe escolhido, quem ensina aparece na tela com moldura amarela e as outras telas ficam desbotadas em cinza claro. Cinza escuro continua reservado para área fechada.
 - **Status de inimigo.** Número grande com barra embaixo. Barra cheia é o maior valor entre os inimigos que já dá para enfrentar, então barra curta significa luta fácil.
 - **Elementos.** Cada tipo de golpe tem ícone e cor próprios (`.element`). Golpe sem lugar aberto perde a cor e ganha cadeado.
-- **Barra de ícones.** Fica no meio da área livre do mapa, entre o painel e a gaveta. Se for encostar nos botões da direita, centraliza no espaço que sobra.
+- **Barra de ícones.** Fica no meio da tela. Se não couber ali, para ao lado do painel. Com a gaveta aberta, fica no meio da área livre, sem encostar nos botões da direita.
 - **Disposição.** O botão "Compacto" vem ligado e mostra o mapa arrumado. Desligado, mostra a posição real: cada tela vai para o lado em que a saída fica no jogo, e o caminho sai do ponto certo da borda. Quando dois caminhos se cruzam, um passa por cima do outro.
 - **Sites úteis.** Faixa escura no fim do painel, nos três modos. A seta indica que abre em nova aba. Tudo em uma linha: nomes curtos, com o completo no `title`, e o ícone do Discord no remaster.
 - **Guia escrito.** Página de texto separada, feita para a busca e para quem prefere ler. No mapa é só um link no rodapé do painel, ao lado de "Fontes". Não ganha destaque: o caminho principal é marcar e seguir o próximo objetivo.
