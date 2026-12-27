@@ -113,10 +113,12 @@ summary::-webkit-details-marker { display: none; }
 
 /* Sites de referência, no fim do painel em todos os modos. */
 .sites { flex: none; --f: var(--ink); --ink: #10131f; display: flex; }
-.sites a { flex: 1 1 auto; min-height: 40px; padding: 0 8px; display: flex; align-items: center; justify-content: center; gap: 6px; color: #fff; font-size: 15px; font-weight: 650; text-decoration: none; white-space: nowrap; }
+.sites a { flex: 1 1 auto; min-height: 40px; padding: 0 6px; display: flex; align-items: center; justify-content: center; gap: 4px; color: #fff; font-size: 15px; font-weight: 650; text-decoration: none; white-space: nowrap; }
 .sites a + a { box-shadow: -2px 0 0 #46505f; }
 .sites a:hover { background: #2b3242; text-decoration: underline; text-underline-offset: 3px; }
 .sites svg { width: 16px; height: 16px; color: var(--sun); stroke-width: 2.4; }
+.sites .discord { width: 18px; height: 18px; color: #949cf7; margin-right: 1px; }
+@media (min-width: 861px) and (max-width: 1240px) { .sites a { padding: 0 3px; font-size: 14px; } .sites svg:not(.discord) { width: 14px; height: 14px; } }
 .panel footer { border-top: 2px solid var(--mist); padding: 2px 12px 0; display: flex; flex-wrap: wrap; justify-content: space-between; font-size: 14px; flex: none; }
 .link { color: var(--soft); min-height: 34px; display: inline-flex; gap: 6px; align-items: center; }
 .link:hover:not(:disabled), .sources summary:hover { color: var(--ink); text-decoration: underline; }

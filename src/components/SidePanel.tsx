@@ -6,10 +6,12 @@ import { LANG_INFO } from '../i18n/lang.ts'
 import { useLang } from '../i18n/useLang.ts'
 import type { Status } from '../lib/progress.ts'
 import type { Saved } from '../lib/store.ts'
-import { DigiIcon, ObjectiveIcon, screenUrl } from './Icons.tsx'
+import { DigiIcon, DiscordIcon, ObjectiveIcon, screenUrl } from './Icons.tsx'
 import { Wordmark } from './Wordmark.tsx'
 
-const SITES = [['DigiWorldWiki', 'https://digiworldwiki.com'], ['DW1 Webtools', 'https://fliegenfuerst.github.io/dw1/']]
+const SITES = [['Wiki', 'DigiWorldWiki', 'https://digiworldwiki.com'], ['Tools', 'DW1 Webtools', 'https://fliegenfuerst.github.io/dw1/']]
+/** Discord do Digimon World Reloaded, remaster feito por fãs. */
+const REMASTER = { name: 'Digimon World Reloaded', url: 'https://discord.gg/8pkz3fjscE' }
 
 interface Props {
   done: ReadonlySet<string>
@@ -130,7 +132,8 @@ export function SidePanel({ done, pp, statuses, next, readyCount, onToggle, onGo
       </div>
       </>}
       <nav className="sites frame" aria-label={ui.sites}>
-        {SITES.map(([name, url]) => <a key={url} href={url} target="_blank" rel="noreferrer">{name}<ArrowUpRight aria-hidden /><span className="sr"> {ui.newTab}</span></a>)}
+        {SITES.map(([short, name, url]) => <a key={url} href={url} target="_blank" rel="noreferrer" title={name}>{short}<ArrowUpRight aria-hidden /><span className="sr"> {name} {ui.newTab}</span></a>)}
+        <a href={REMASTER.url} target="_blank" rel="noreferrer" title={REMASTER.name}><DiscordIcon />{ui.remaster}<ArrowUpRight aria-hidden /><span className="sr"> {ui.newTab}</span></a>
       </nav>
       <dialog className="frame" ref={dialog} aria-labelledby="reset-title">
         <h2 id="reset-title">{ui.resetTitle}</h2>

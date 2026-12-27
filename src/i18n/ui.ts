@@ -71,6 +71,7 @@ const pt = {
   resetConfirm: 'Zerar',
   sites: 'Sites úteis',
   newTab: '(abre em nova aba)',
+  remaster: 'Jogue o remaster',
   guide: {
     link: 'Guia escrito',
     title: 'Guia de recrutamento de Digimon World',
@@ -313,6 +314,7 @@ const en: Ui = {
   resetConfirm: 'Reset',
   sites: 'Useful sites',
   newTab: '(opens in a new tab)',
+  remaster: 'Play the remaster',
   guide: {
     link: 'Written guide',
     title: 'Digimon World Recruitment Guide',
