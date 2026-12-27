@@ -40,6 +40,7 @@ Direção: **File Island em plena luz do dia, com a cara da caixa japonesa do jo
 - **Status de inimigo.** Número grande com barra embaixo. Barra cheia é o maior valor entre os inimigos que já dá para enfrentar, então barra curta significa luta fácil.
 - **Elementos.** Cada tipo de golpe tem ícone e cor próprios (`.element`). Golpe sem lugar aberto perde a cor e ganha cadeado.
 - **Barra de ícones.** Fica no meio da área livre do mapa, entre o painel e a gaveta. Se for encostar nos botões da direita, centraliza no espaço que sobra.
+- **Disposição.** O botão "Compacto" vem ligado e mostra o mapa arrumado. Desligado, mostra a posição real: cada tela vai para o lado em que a saída fica no jogo, e o caminho sai do ponto certo da borda. Quando dois caminhos se cruzam, um passa por cima do outro.
 - **Sites úteis.** Faixa escura no fim do painel, nos três modos. A seta indica que abre em nova aba.
 - **Modo Evolução.** Campos à esquerda, resultado no lugar do mapa. O veredito fica preso no topo: verde evolui, amarelo erra o alvo, rosa vira Numemon. No celular é uma página só, com o veredito fixo no rodapé.
 - **Alinhamento.** Ícone e texto ficam a 8 px (`--ig`) ou 6 px dentro dos critérios (`--ig-s`), centrados na vertical. Ícones ocupam uma coluna fixa de 22 px, então os textos formam uma linha só. Título, campo, aviso e tabela começam na mesma margem. Entre título e conteúdo, 7 a 8 px; entre itens, 5 px; entre blocos, 12 a 14 px.

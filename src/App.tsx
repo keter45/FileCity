@@ -6,7 +6,7 @@ import { LANG_INFO, pickLang } from './i18n/lang.ts'
 import { UI, type Ui } from './i18n/ui.ts'
 import { LangContext } from './i18n/useLang.ts'
 import { accessOf, gateFor, type Access } from './lib/access.ts'
-import { boxOf, HOME_X, HOME_Y, px, py } from './lib/geometry.ts'
+import { GEO } from './lib/geometry.ts'
 import { prosperity, statusOf, suggestions, withPrerequisites, type Status } from './lib/progress.ts'
 import { MOVE_BY_ID, PARTNER_BY_ID, spotsOf, teachersOf, tilesOf, FOES } from './lib/moves.ts'
 import { canEvolve, freshFor, techCount, type Raising } from './lib/evolution.ts'
@@ -42,7 +42,8 @@ export function App() {
   const [panel, setPanel] = useState(false)
   // O texto do aviso é montado ao desenhar, para acompanhar uma troca de idioma.
   const [toast, setToast] = useState<{ text: (ui: Ui) => string; undo?: Partial<Saved> } | null>(null)
-  const map = usePanZoom(setFar)
+  const geo = GEO[saved.layout]
+  const map = usePanZoom(geo, setFar)
   const { flyTo, setBounds } = map
 
   const done = useMemo(() => new Set(saved.done), [saved.done])
@@ -50,21 +51,21 @@ export function App() {
   const access = useMemo(() => accessOf(done, pp), [done, pp])
   const statuses = useMemo(() => new Map<string, Status>(OBJECTIVES.map((o) => [o.id, statusOf(o, done, pp, access)])), [done, pp, access])
   const visible = useMemo(() => (saved.reveal ? ALL : new Set([...access.reached, ...access.frontier.keys()])), [access, saved.reveal])
-  useEffect(() => setBounds(boxOf(visible)), [visible, setBounds])
+  useEffect(() => setBounds(geo.boxOf(visible), geo.home), [visible, setBounds, geo])
   const next = useMemo(() => suggestions(done, pp, 4, access), [done, pp, access])
   const readyCount = [...statuses.values()].filter((s) => s === 'ready').length
 
   const fly = useCallback((id: string) => {
-    const t = TILE_BY_ID.get(id)!
-    flyTo(px(t.x), py(t.y), insets(true))
-  }, [flyTo])
+    const { x, y } = geo.at(id)
+    flyTo(x, y, insets(true))
+  }, [flyTo, geo])
   const go = useCallback((id: string, what?: string) => {
     // Lugar ainda escondido: leva até a passagem que precisa abrir primeiro.
     const at = visible.has(id) ? id : gateFor(id, access)
     if (at !== id) setToast({ text: (ui) => (what ? ui.afterGate(what) : ui.pathHere) })
     setPanel(false); open(at); fly(at)
   }, [open, fly, visible, access])
-  const goHome = useCallback(() => flyTo(HOME_X, HOME_Y, insets(!!selected), 0.72, 0.72), [flyTo, selected])
+  const goHome = useCallback(() => flyTo(geo.home.x, geo.home.y, insets(!!selected), 0.72, 0.72), [flyTo, selected, geo])
 
   // Enquadramento inicial: File City, ou a tela que veio no link.
   const first = useRef(true)
@@ -72,8 +73,16 @@ export function App() {
     if (!first.current) return
     first.current = false
     if (selected) go(selected)
-    else flyTo(HOME_X, HOME_Y, insets(false), 0.72, 0.72)
-  }, [selected, go, flyTo])
+    else flyTo(geo.home.x, geo.home.y, insets(false), 0.72, 0.72)
+  }, [selected, go, flyTo, geo])
+  // Ao trocar a disposição, a mesma tela continua no centro.
+  const shownGeo = useRef(geo)
+  useEffect(() => {
+    if (shownGeo.current === geo) return
+    shownGeo.current = geo
+    if (selected) fly(selected)
+    else goHome()
+  }, [geo, selected, fly, goHome])
 
   const closeDrawer = useCallback(() => {
     const id = selected
@@ -130,8 +139,8 @@ export function App() {
     if (!at.size) return
     if (selected) close()
     setPanel(false)
-    map.fit(insets(false), boxOf(at))
-  }, [partner, reach, selected, close, map])
+    map.fit(insets(false), geo.boxOf(at))
+  }, [partner, reach, selected, close, map, geo])
   const learn = useCallback((id: string) => {
     const m = MOVE_BY_ID.get(id)!
     if (learned.has(id)) { patch({ learned: saved.learned.filter((x) => x !== id) }); return }
@@ -179,12 +188,12 @@ export function App() {
           : <MovesPanel partner={partner} move={move} learned={learned} world={reach} onPartner={setPartner} onMove={chooseMove} onLearn={learn} onGo={go} />}
       </SidePanel>
       <main>
-        <MapView viewport={map.viewport} world={map.world} far={far} statuses={statuses} done={done} pp={pp} access={access} visible={visible} layers={saved.layers} hideDone={saved.hideDone} selected={selected} nextId={next[0]?.id ?? null} onSelect={go} mode={moving ? 'moves' : 'progress'} teachers={teachers} />
+        <MapView geo={geo} viewport={map.viewport} world={map.world} far={far} statuses={statuses} done={done} pp={pp} access={access} visible={visible} layers={saved.layers} hideDone={saved.hideDone} selected={selected} nextId={next[0]?.id ?? null} onSelect={go} mode={moving ? 'moves' : 'progress'} teachers={teachers} />
         {evolving && <div className="board" key={grown?.id} ref={board}>{!raising ? <LimitsOverview onPick={setPartner} /> : grown && <EvolutionBoard key={grown.id} partner={grown} raising={raising} goal={saved.goal ?? null} onGoal={(goal) => patch({ goal })} listed={saved.listed} onListed={(listed) => patch({ listed })} />}</div>}
         <div className="stage">
           {!evolving && <SearchBox visible={visible} onGo={go} />}
           <LangPicker onLang={(l) => patch({ lang: l })} />
-          {!moving && !evolving && <LayerBar layers={saved.layers} hideDone={saved.hideDone} reveal={saved.reveal} onLayer={(l: Layer) => patch({ layers: { ...saved.layers, [l]: !saved.layers[l] } })} onHideDone={() => patch({ hideDone: !saved.hideDone })} onReveal={() => patch({ reveal: !saved.reveal })} />}
+          {!moving && !evolving && <LayerBar layers={saved.layers} hideDone={saved.hideDone} reveal={saved.reveal} onLayer={(l: Layer) => patch({ layers: { ...saved.layers, [l]: !saved.layers[l] } })} onHideDone={() => patch({ hideDone: !saved.hideDone })} onReveal={() => patch({ reveal: !saved.reveal })} compact={saved.layout === 'simple'} onCompact={() => patch({ layout: saved.layout === 'real' ? 'simple' : 'real' })} />}
           {!evolving && <div className="zoom">
             <button type="button" className="home-btn frame" onClick={goHome} aria-label={ui.backHome}><House aria-hidden /><span>File City</span><ArrowUp className="needle" aria-hidden /></button>
             <div className="frame" role="group" aria-label={ui.zoom}>

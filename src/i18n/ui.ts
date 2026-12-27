@@ -45,6 +45,8 @@ const pt = {
   hideDoneShort: 'Sem feitos',
   reveal: 'Mostrar áreas escondidas',
   revealShort: 'Sem névoa',
+  compact: 'Mapa compacto. Desligue para ver cada tela do lado em que a saída fica no jogo',
+  compactShort: 'Compacto',
 
   // Guia
   closePanel: 'Fechar painel',
@@ -276,6 +278,8 @@ const en: Ui = {
   hideDoneShort: 'Hide done',
   reveal: 'Show hidden areas',
   revealShort: 'No fog',
+  compact: 'Compact map. Turn off to see each screen on the side where its exit is in the game',
+  compactShort: 'Compact',
 
   closePanel: 'Close panel',
   yourProgress: 'Your progress',

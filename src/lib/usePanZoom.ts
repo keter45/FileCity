@@ -1,19 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
-import { WORLD_H, WORLD_W, HOME_X, HOME_Y, type Box } from './geometry.ts'
+import type { Box, Geo } from './geometry.ts'
 
-const MIN = 0.12
+const MIN = 0.08
 const MAX = 1.8
 export interface Insets { left: number; top: number; right: number; bottom: number }
 
 /** Arrastar, roda do mouse e pinça. Escreve direto no DOM para não redesenhar o React a cada quadro. */
-export function usePanZoom(onZoomBand: (far: boolean) => void) {
+export function usePanZoom(geo: Geo, onZoomBand: (far: boolean) => void) {
   const viewport = useRef<HTMLDivElement>(null)
   const world = useRef<HTMLDivElement>(null)
   const view = useRef({ x: 0, y: 0, k: 0.6 })
   const raf = useRef(0)
   const far = useRef<boolean | null>(null)
   const dragged = useRef(false)
-  const bounds = useRef<Box>({ x0: 0, y0: 0, x1: WORLD_W, y1: WORLD_H })
+  const bounds = useRef<Box>({ x0: 0, y0: 0, x1: geo.w, y1: geo.h })
+  const home = useRef(geo.home)
   const free = useRef<Insets>({ left: 0, top: 0, right: 0, bottom: 0 })
 
   const apply = useCallback(() => {
@@ -29,7 +30,7 @@ export function usePanZoom(onZoomBand: (far: boolean) => void) {
       el.style.backgroundSize = `${440 * k}px ${440 * k}px, 8px 8px`
       // Bússola: direção de File City a partir do centro da área livre.
       const f = free.current
-      const [hx, hy] = [x + HOME_X * k, y + HOME_Y * k]
+      const [hx, hy] = [x + home.current.x * k, y + home.current.y * k]
       const away = hx < f.left + 20 || hx > el.clientWidth - f.right - 20 || hy < f.top + 20 || hy > el.clientHeight - f.bottom - 20
       const root = el.parentElement!
       root.dataset.city = away ? 'away' : 'here'
@@ -103,7 +104,7 @@ export function usePanZoom(onZoomBand: (far: boolean) => void) {
     animate({ k, x: inset.left + w / 2 - ((b.x0 + b.x1) / 2) * k, y: inset.top + h / 2 - ((b.y0 + b.y1) / 2) * k })
   }, [animate])
 
-  const setBounds = useCallback((b: Box) => { bounds.current = b }, [])
+  const setBounds = useCallback((b: Box, h: Geo['home']) => { bounds.current = b; home.current = h }, [])
 
   useEffect(() => {
     const el = viewport.current!

@@ -54,6 +54,15 @@ O cálculo não considera os Digimon que você já teve, que perdem a vez para o
 
 Requisitos: [DigiWorldWiki](https://digiworldwiki.com/en/evolutions/). Ordem, prioridade e ícones de status do jogo: [Phoenix-Staffel](http://phoenix-staffel.de/digimon/DigimonWorld/evolution.html) e [guia de SydMontague](https://docs.google.com/document/d/1aHHXZXjZNDabFTWUdF055M0oshyC57kff5NVc2BTYGE/). Os requisitos das duas primeiras são iguais. Para refazer: `node scripts/build-evolutions.mjs <digimon.json da wiki> <digimon.js da Phoenix-Staffel>`.
 
+## Posição real
+
+O mapa abre compacto. Desligar o botão "Compacto" mostra a posição real: cada tela fica do lado em que a saída está no jogo, e o caminho sai do ponto certo da borda.
+
+- `src/data/exits.json`: borda e ponto de cada saída, do projeto [fliegenfuerst/dw1](https://github.com/fliegenfuerst/dw1). Para refazer: `node scripts/build-exits.mjs <items2/js/maps.js>`.
+- `src/data/layout-real.json`: posições e caminhos calculados. Para refazer: `node scripts/build-real-layout.mjs 1800000 8` (cerca de 45 s).
+
+Três caminhos existem só nesta disposição, porque é assim no jogo: a parte de baixo da entrada da lava leva à saída para Mt. Panorama e à sala escondida, e a saída da fortaleza leva à ilha do Shellmon.
+
 ## Fontes
 
 - [Recruitment Helper](https://fliegenfuerst.github.io/dw1/recruitment/): requisitos, PP, lutas e sprites.
