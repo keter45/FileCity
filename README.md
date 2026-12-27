@@ -1,0 +1,81 @@
+# Mapa de Digimon World
+
+Mapa interativo de Digimon World (PS1) com recrutas, itens de missão, banheiros, baús e progresso salvo no navegador. Disponível em português do Brasil e em inglês.
+
+```powershell
+npm install
+npm run dev
+```
+
+`npm test` valida os dados e as traduções, e `npm run build` gera a versão estática em `dist/`.
+
+## Idiomas
+
+Na primeira visita, o site usa o idioma do navegador: português para `pt*`, inglês para os demais. O seletor no topo do mapa troca o idioma na hora, e a escolha fica salva.
+
+| Texto | Onde fica |
+| --- | --- |
+| Interface | `src/i18n/ui.ts` |
+| Objetivos | `src/data/objectives.ts`, blocos `pt` e `en` |
+| Telas e passagens | `src/data/world.ts`, com `t('português', 'inglês')` |
+
+`npm test` falha se um texto faltar em algum idioma ou se os números forem diferentes entre eles. Ele também acusa palavras em português na versão em inglês.
+
+## Modo Golpes
+
+Escolha o Digimon que está usando, depois um golpe. O mapa destaca as telas abertas onde há inimigos que o usam, e o painel lista cada um com HP, ataque, defesa, velocidade e inteligência, do mais fraco para o mais forte. Um golpe marcado como aprendido sai da lista de todos os Digimon.
+
+- **Lutas únicas** (recrutas e chefes) só aparecem quando já dá para lutar e somem depois de vencidas.
+- **Regiões com tipo exigido** só contam se o parceiro for do tipo certo: Vacina em Ice Sanctuary, Vírus em Grey Lord's Mansion e Underground Lab.
+- **Ordem de força** é a soma de HP, ataque, defesa e velocidade. Ela não considera o tipo nem os golpes do inimigo.
+- **Fora da lista:** golpes finais de cada Digimon, Analogman e as versões de fim de jogo com status de enfeite.
+
+Os dados vêm da página [Where to Learn](https://digiworldwiki.com/en/where-to-learn/), por `node scripts/build-moves.mjs <pasta com os JSON>`.
+
+## Modo Evolução
+
+Escolha o Digimon e informe peso, falhas de cuidado, status e bônus. A tela mostra em quem ele vai evoluir agora e o que falta para os outros.
+
+- **Regra do jogo:** são 4 critérios (status, peso, falhas e bônus) e bastam 3. Sem 3, o Rookie vira Numemon com 96 h.
+- **Falhas de cuidado:** não alimentar, não levar ao banheiro ou pular o sono.
+- **Zona segura:** cruza peso e falhas. No verde, falta só status ou bônus. No listrado, nenhuma evolução aceita os dois ao mesmo tempo.
+- **Passou do limite:** com peso ou falhas acima do máximo, a evolução fica cinza e vai para o fim. Ela ainda é possível se os outros 3 critérios forem cumpridos.
+- **Mais de uma liberada:** ganha a maior média dos status pedidos, com HP e MP divididos por 10. Empates seguem a ordem do jogo.
+- **Lista de evoluções:** começa escondida, para não estragar a surpresa. Depois de aberta, continua aberta nas próximas visitas.
+- **Seguir:** escolha uma evolução da lista para ver os critérios dela no topo e o que falta no aviso fixo. A lista recolhe e pode ser reaberta.
+- **Alvo secreto:** sorteia uma evolução que ainda não passou do limite e mostra só os critérios.
+- **Golpes aprendidos** no modo Golpes entram na conta. Dynamite Kick e Horizontal Kick contam em dobro.
+
+O cálculo não considera os Digimon que você já teve, que perdem a vez para os inéditos. A evolução de In-Training para Rookie também fica de fora.
+
+Requisitos: [DigiWorldWiki](https://digiworldwiki.com/en/evolutions/). Ordem, prioridade e ícones de status do jogo: [Phoenix-Staffel](http://phoenix-staffel.de/digimon/DigimonWorld/evolution.html) e [guia de SydMontague](https://docs.google.com/document/d/1aHHXZXjZNDabFTWUdF055M0oshyC57kff5NVc2BTYGE/). Os requisitos das duas primeiras são iguais. Para refazer: `node scripts/build-evolutions.mjs <digimon.json da wiki> <digimon.js da Phoenix-Staffel>`.
+
+## Fontes
+
+- [Recruitment Helper](https://fliegenfuerst.github.io/dw1/recruitment/): requisitos, PP, lutas e sprites.
+- [DigiWorldWiki](https://digiworldwiki.com/en/maps/): telas, ligações, baús, itens no chão, inimigos e ícones de itens.
+- [Almar's Guides](https://almarsguides.com/retro/walkthroughs/ps1/games/digimonworld/) e [Critical Hits](https://criticalhits.com.br/detonados/digimon-world-ps1-detonado/): ordem de exploração.
+- Mapas da comunidade por u/DeejLeBlancGonzales, com anotações de u/Zeruvi: disposição das regiões e saídas.
+
+As imagens do jogo pertencem à Bandai. Peça autorização às fontes antes de publicar o projeto.
+
+## Onde as fontes divergem
+
+| Assunto | Divergência | O que o mapa usa |
+| --- | --- | --- |
+| Coelamon | Início às 15:00 ou às 16:00 | 16:00 às 19:59, a janela em comum |
+| Andromon | A 4ª construção é a arena ou a academia | Mostra as duas possibilidades |
+| Nanimon em Ogre Fortress | Depois da 2ª ou da 3ª luta com Ogremon | Depois da 3ª |
+| Kabuterimon e Kuwagamon | Quais treinos cada um melhora | Não especifica |
+| MetalGreymon e MetalMamemon | Uma tabela dá a MetalGreymon quatro golpes que a lista por tela dá a MetalMamemon | MetalMamemon, pela lista por tela |
+| Etemon | 50 PP nas duas bases, 53 PP no mapa anotado | 50 PP |
+
+## Névoa
+
+O mapa mostra as telas alcançáveis e a primeira tela depois de cada passagem fechada. As condições vêm dos guias, como a ponte invisível de Great Canyon, que abre com 6 PP ([Almar's Guides](https://almarsguides.com/retro/walkthroughs/ps1/games/digimonworld/fullplaythrough/recruitabledigimon/greatcanyon/)). Duas são dedução minha, sem confirmação em guia: a porta principal de Factorial Town abre depois de Whamon, e Ogre Fortress fica aberta desde a chegada ao cânion.
+
+Marcar algo em uma tela distante também abre o caminho a partir dela, porque você já chegou lá.
+
+## Rota
+
+A ordem da rota é uma síntese própria: respeita os requisitos e segue, em geral, a força dos inimigos.

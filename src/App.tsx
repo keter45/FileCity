@@ -1,0 +1,211 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { ArrowUp, BicepsFlexed, House, ListChecks, Maximize, Minus, Plus, Undo2 } from 'lucide-react'
+import { OBJECTIVES, OBJ_BY_ID } from './data/objectives.ts'
+import { REGION_BY_ID, TILES, TILE_BY_ID } from './data/world.ts'
+import { LANG_INFO, pickLang } from './i18n/lang.ts'
+import { UI, type Ui } from './i18n/ui.ts'
+import { LangContext } from './i18n/useLang.ts'
+import { accessOf, gateFor, type Access } from './lib/access.ts'
+import { boxOf, HOME_X, HOME_Y, px, py } from './lib/geometry.ts'
+import { prosperity, statusOf, suggestions, withPrerequisites, type Status } from './lib/progress.ts'
+import { MOVE_BY_ID, PARTNER_BY_ID, spotsOf, teachersOf, tilesOf, FOES } from './lib/moves.ts'
+import { canEvolve, freshFor, techCount, type Raising } from './lib/evolution.ts'
+import { useSaved, useSelection, type Layer, type Saved } from './lib/store.ts'
+import { usePanZoom } from './lib/usePanZoom.ts'
+import { Drawer } from './components/Drawer.tsx'
+import { EvolutionBoard, LimitsOverview, RaisingPanel, VerdictLine } from './components/EvolutionPanel.tsx'
+import { MovesPanel, TileFoes } from './components/MovesPanel.tsx'
+import { MapView } from './components/MapView.tsx'
+import { SidePanel } from './components/SidePanel.tsx'
+import { LangPicker, LayerBar, SearchBox } from './components/Toolbar.tsx'
+
+const isTile = (id: string) => TILE_BY_ID.has(id)
+const mobile = () => matchMedia('(max-width: 860px)').matches
+/** Área livre do mapa, descontando o que flutua por cima dele. */
+const insets = (drawer: boolean) => mobile()
+  ? { left: 0, top: 64, right: 0, bottom: drawer ? innerHeight * 0.55 : 150 }
+  : { left: innerWidth <= 1240 ? 328 : 352, top: 60, right: drawer ? 416 : 0, bottom: 84 }
+const regionsOf = (a: Access) => new Set([...a.reached].map((id) => REGION_BY_ID.get(TILE_BY_ID.get(id)!.region)!.name))
+const ALL: ReadonlySet<string> = new Set(TILES.map((t) => t.id))
+
+export function App() {
+  const [saved, patch] = useSaved()
+  const lang = saved.lang ?? pickLang(navigator.language)
+  const ui = UI[lang]
+  useLayoutEffect(() => {
+    document.documentElement.lang = LANG_INFO[lang].html
+    document.title = ui.title
+    document.querySelector('meta[name="description"]')?.setAttribute('content', ui.description)
+  }, [lang, ui])
+  const { id: selected, open, close } = useSelection(isTile)
+  const [far, setFar] = useState(false)
+  const [panel, setPanel] = useState(false)
+  // O texto do aviso é montado ao desenhar, para acompanhar uma troca de idioma.
+  const [toast, setToast] = useState<{ text: (ui: Ui) => string; undo?: Partial<Saved> } | null>(null)
+  const map = usePanZoom(setFar)
+  const { flyTo, setBounds } = map
+
+  const done = useMemo(() => new Set(saved.done), [saved.done])
+  const pp = useMemo(() => prosperity(done), [done])
+  const access = useMemo(() => accessOf(done, pp), [done, pp])
+  const statuses = useMemo(() => new Map<string, Status>(OBJECTIVES.map((o) => [o.id, statusOf(o, done, pp, access)])), [done, pp, access])
+  const visible = useMemo(() => (saved.reveal ? ALL : new Set([...access.reached, ...access.frontier.keys()])), [access, saved.reveal])
+  useEffect(() => setBounds(boxOf(visible)), [visible, setBounds])
+  const next = useMemo(() => suggestions(done, pp, 4, access), [done, pp, access])
+  const readyCount = [...statuses.values()].filter((s) => s === 'ready').length
+
+  const fly = useCallback((id: string) => {
+    const t = TILE_BY_ID.get(id)!
+    flyTo(px(t.x), py(t.y), insets(true))
+  }, [flyTo])
+  const go = useCallback((id: string, what?: string) => {
+    // Lugar ainda escondido: leva até a passagem que precisa abrir primeiro.
+    const at = visible.has(id) ? id : gateFor(id, access)
+    if (at !== id) setToast({ text: (ui) => (what ? ui.afterGate(what) : ui.pathHere) })
+    setPanel(false); open(at); fly(at)
+  }, [open, fly, visible, access])
+  const goHome = useCallback(() => flyTo(HOME_X, HOME_Y, insets(!!selected), 0.72, 0.72), [flyTo, selected])
+
+  // Enquadramento inicial: File City, ou a tela que veio no link.
+  const first = useRef(true)
+  useEffect(() => {
+    if (!first.current) return
+    first.current = false
+    if (selected) go(selected)
+    else flyTo(HOME_X, HOME_Y, insets(false), 0.72, 0.72)
+  }, [selected, go, flyTo])
+
+  const closeDrawer = useCallback(() => {
+    const id = selected
+    close()
+    if (id) document.querySelector<HTMLElement>(`[data-tile="${id}"]`)?.focus({ preventScroll: true })
+  }, [selected, close])
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return
+      if (panel) setPanel(false)
+      else if (selected) closeDrawer()
+    }
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  }, [panel, selected, closeDrawer])
+
+  const toggle = useCallback((id: string) => {
+    const o = OBJ_BY_ID.get(id)
+    const before = saved.done
+    const undo = { done: before }
+    if (done.has(id)) {
+      patch({ done: before.filter((x) => x !== id) })
+      if (o) setToast({ text: (ui) => ui.unmarked(o[ui.id].name), undo })
+      return
+    }
+    const added = o ? withPrerequisites(id, done) : [id]
+    const after = new Set([...before, ...added])
+    patch({ done: [...after] })
+    const had = regionsOf(access)
+    const opened = [...regionsOf(accessOf(after, prosperity(after)))].filter((r) => !had.has(r))
+    if (o) setToast({ undo, text: (ui) => ui.marked(o[ui.id].name, added.length - 1) + (opened.length ? `. ${ui.opened(opened)}` : '') })
+  }, [saved.done, done, access, patch])
+  const reset = useCallback(() => { setToast({ text: (ui) => ui.wasReset, undo: { done: saved.done } }); patch({ done: [] }) }, [saved.done, patch])
+  useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(null), 7000)
+    return () => clearTimeout(t)
+  }, [toast])
+
+  // Modo Golpes. O golpe escolhido vale só para a visita; parceiro e golpes aprendidos ficam salvos.
+  const moving = saved.mode === 'moves'
+  const partner = (moving && PARTNER_BY_ID.get(saved.partner ?? '')) || null
+  const [moveId, setMoveId] = useState<string | null>(null)
+  const move = (partner && moveId && MOVE_BY_ID.get(moveId)) || null
+  const learned = useMemo(() => new Set(saved.learned), [saved.learned])
+  const reach = useMemo(() => ({ access, statuses }), [access, statuses])
+  const teachers = useMemo(() => (partner && move ? spotsOf(teachersOf(move.id), partner, reach).open : null), [partner, move, reach])
+  const places = useMemo(() => tilesOf(teachers ?? []), [teachers])
+  const chooseMove = useCallback((id: string | null) => {
+    setMoveId(id)
+    if (!id || !partner) return
+    const at = tilesOf(spotsOf(teachersOf(id), partner, reach).open)
+    // Sem lugar aberto, o painel continua à vista para explicar o que falta.
+    if (!at.size) return
+    if (selected) close()
+    setPanel(false)
+    map.fit(insets(false), boxOf(at))
+  }, [partner, reach, selected, close, map])
+  const learn = useCallback((id: string) => {
+    const m = MOVE_BY_ID.get(id)!
+    if (learned.has(id)) { patch({ learned: saved.learned.filter((x) => x !== id) }); return }
+    setToast({ text: (ui) => ui.moves.marked(m.name, m.by.length), undo: { learned: saved.learned } })
+    patch({ learned: [...saved.learned, id] })
+    setMoveId(null)
+  }, [learned, saved.learned, patch])
+  const foesHere = useMemo(() => {
+    if (!partner || !selected) return []
+    const here = FOES.filter((f) => f.at.some((a) => a.tile === selected)).map((f) => ({ ...f, at: f.at.filter((a) => a.tile === selected) }))
+    return spotsOf(here, partner, reach).open.filter((f) => f.moves.some((id) => MOVE_BY_ID.get(id)!.by.includes(partner.id) && !learned.has(id)))
+  }, [partner, selected, reach, learned])
+  const setMode = useCallback((mode: Saved['mode']) => {
+    if (mode === 'evolve' && selected) close()
+    patch({ mode }); setMoveId(null)
+  }, [patch, selected, close])
+
+  // Modo Evolução. Usa o mesmo parceiro, e os golpes aprendidos já entram na conta.
+  const evolving = saved.mode === 'evolve'
+  const grown = (evolving && PARTNER_BY_ID.get(saved.partner ?? '')) || null
+  const raising = useMemo<Raising | null>(() => {
+    if (!grown || !canEvolve(grown)) return null
+    const r = saved.raising ?? freshFor(grown.id)
+    return { ...r, techs: r.techs ?? techCount(learned) }
+  }, [grown, saved.raising, learned])
+  const setRaising = useCallback((p: Partial<Raising>) => { if (grown) patch({ raising: { ...(saved.raising ?? freshFor(grown.id)), ...p } }) }, [grown, saved.raising, patch])
+  const clearRaising = useCallback(() => {
+    if (!grown) return
+    setToast({ text: (ui) => ui.evolve.cleared, undo: { raising: saved.raising } })
+    patch({ raising: freshFor(grown.id) })
+  }, [grown, saved.raising, patch])
+  const setPartner = useCallback((id: string) => {
+    setMoveId(null)
+    if (id !== saved.partner) patch({ partner: id, raising: freshFor(id, saved.raising), goal: undefined })
+  }, [saved.partner, saved.raising, patch])
+  const board = useRef<HTMLDivElement>(null)
+
+  const tile = selected ? TILE_BY_ID.get(selected)! : null
+  return (
+    <LangContext value={lang}>
+    <div className={`app${panel ? ' panel-open' : ''}${tile ? ' drawer-open' : ''}${evolving ? ' evolving' : ''}`}>
+      <SidePanel done={done} pp={pp} statuses={statuses} next={next} readyCount={readyCount} onToggle={toggle} onGo={go} onReset={reset} onClose={() => setPanel(false)} mode={saved.mode} onMode={setMode}>
+        {evolving
+          ? <RaisingPanel partner={grown} raising={raising} onPartner={setPartner} onChange={setRaising} onClear={clearRaising} />
+          : <MovesPanel partner={partner} move={move} learned={learned} world={reach} onPartner={setPartner} onMove={chooseMove} onLearn={learn} onGo={go} />}
+      </SidePanel>
+      <main>
+        <MapView viewport={map.viewport} world={map.world} far={far} statuses={statuses} done={done} pp={pp} access={access} visible={visible} layers={saved.layers} hideDone={saved.hideDone} selected={selected} nextId={next[0]?.id ?? null} onSelect={go} mode={moving ? 'moves' : 'progress'} teachers={teachers} />
+        {evolving && <div className="board" key={grown?.id} ref={board}>{!raising ? <LimitsOverview onPick={setPartner} /> : grown && <EvolutionBoard key={grown.id} partner={grown} raising={raising} goal={saved.goal ?? null} onGoal={(goal) => patch({ goal })} listed={saved.listed} onListed={(listed) => patch({ listed })} />}</div>}
+        <div className="stage">
+          {!evolving && <SearchBox visible={visible} onGo={go} />}
+          <LangPicker onLang={(l) => patch({ lang: l })} />
+          {!moving && !evolving && <LayerBar layers={saved.layers} hideDone={saved.hideDone} reveal={saved.reveal} onLayer={(l: Layer) => patch({ layers: { ...saved.layers, [l]: !saved.layers[l] } })} onHideDone={() => patch({ hideDone: !saved.hideDone })} onReveal={() => patch({ reveal: !saved.reveal })} />}
+          {!evolving && <div className="zoom">
+            <button type="button" className="home-btn frame" onClick={goHome} aria-label={ui.backHome}><House aria-hidden /><span>File City</span><ArrowUp className="needle" aria-hidden /></button>
+            <div className="frame" role="group" aria-label={ui.zoom}>
+              <button type="button" className="icon-btn" onClick={() => map.zoomBy(1.4)} aria-label={ui.zoomIn}><Plus aria-hidden /></button>
+              <button type="button" className="icon-btn" onClick={() => map.zoomBy(1 / 1.4)} aria-label={ui.zoomOut}><Minus aria-hidden /></button>
+              <button type="button" className="icon-btn" onClick={() => map.fit(insets(!!selected))} aria-label={ui.zoomFit}><Maximize aria-hidden /></button>
+            </div>
+          </div>}
+        </div>
+        {evolving ? raising && grown && <button type="button" className="open-panel frame only-mobile" onClick={() => board.current?.scrollIntoView({ behavior: 'smooth' })}>
+          <VerdictLine partner={grown} raising={raising} goal={saved.goal ?? null} listed={saved.listed} /></button>
+        : <button type="button" className="open-panel frame only-mobile" onClick={() => { if (selected) close(); setPanel(true) }}>{moving
+          ? <><BicepsFlexed aria-hidden />{move ? move.name : partner ? ui.moves.pick : ui.moves.pickPartner}{move && <b>{ui.moves.short(places.size)}</b>}</>
+          : <><ListChecks aria-hidden />{next[0] ? ui.nextUp(next[0][lang].name) : ui.objectives}<b>{pp} PP</b></>}</button>}
+        {tile && <Drawer tile={tile} done={done} pp={pp} access={access} visible={visible} statuses={statuses} nextId={next[0]?.id ?? null} onToggle={toggle} onGo={go} onClose={closeDrawer}
+          moves={moving ? { found: foesHere.length > 0, section: partner && access.reached.has(tile.id) && <TileFoes foes={foesHere} world={reach} partner={partner} move={move} learned={learned} onMove={chooseMove} /> } : null} />}
+        <div className="toast-area" role="status">
+          {toast && <div className="toast frame"><span>{toast.text(ui)}</span>{toast.undo && <button type="button" onClick={() => { patch(toast.undo!); setToast(null) }}><Undo2 aria-hidden />{ui.undo}</button>}</div>}
+        </div>
+      </main>
+    </div>
+    </LangContext>
+  )
+}
