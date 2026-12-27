@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { OBJ_BY_ID } from '../data/objectives.ts'
 import { isLang, type Lang } from '../i18n/lang.ts'
+import type { LayoutId } from './geometry.ts'
 import { isRaising, type Raising } from './evolution.ts'
 import { withPrerequisites } from './progress.ts'
 
 export type Layer = 'recruit' | 'quest' | 'toilet' | 'training' | 'shop' | 'chest'
 /** `lang` só existe depois que a pessoa escolhe um idioma. Antes disso vale o do navegador. */
-export interface Saved { done: string[]; layers: Record<Layer, boolean>; hideDone: boolean; reveal: boolean; lang?: Lang; mode: 'progress' | 'moves' | 'evolve'; partner?: string; learned: string[]; raising?: Raising; goal?: Goal; listed: boolean }
+export interface Saved { done: string[]; layers: Record<Layer, boolean>; hideDone: boolean; reveal: boolean; lang?: Lang; mode: 'progress' | 'moves' | 'evolve'; partner?: string; learned: string[]; raising?: Raising; goal?: Goal; listed: boolean; layout: LayoutId }
 /** `listed`: a pessoa abriu a lista de evoluções. Antes disso o modo Evolução não mostra nenhum nome. */
 /** Alvo sorteado no modo Evolução. Fica secreto até a pessoa pedir para ver. */
 export interface Goal { id: string; secret: boolean }
@@ -20,6 +21,7 @@ const DEFAULT: Saved = {
   mode: 'progress',
   learned: [],
   listed: false,
+  layout: 'simple',
 }
 
 function load(): Saved {
@@ -30,7 +32,7 @@ function load(): Saved {
       const done = new Set<string>(raw.done)
       for (const id of [...done]) if (OBJ_BY_ID.has(id)) { done.delete(id); for (const x of withPrerequisites(id, done)) done.add(x) }
       raw.done = [...done]
-      return { ...DEFAULT, ...raw, layers: { ...DEFAULT.layers, ...raw.layers }, lang: isLang(raw.lang) ? raw.lang : undefined, learned: Array.isArray(raw.learned) ? raw.learned : [], raising: isRaising(raw.raising) ? raw.raising : undefined, goal: typeof raw.goal?.id === 'string' ? raw.goal : undefined }
+      return { ...DEFAULT, ...raw, layers: { ...DEFAULT.layers, ...raw.layers }, layout: raw.layout === 'real' ? 'real' : 'simple', lang: isLang(raw.lang) ? raw.lang : undefined, learned: Array.isArray(raw.learned) ? raw.learned : [], raising: isRaising(raw.raising) ? raw.raising : undefined, goal: typeof raw.goal?.id === 'string' ? raw.goal : undefined }
     }
   } catch { /* armazenamento indisponível ou corrompido: começa do zero */ }
   return DEFAULT

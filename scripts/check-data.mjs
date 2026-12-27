@@ -69,3 +69,18 @@ for (const e of [...EDGES, ...TRAVEL]) for (const x of e.opens ?? []) assert(typ
 console.log(`névoa: ${start.reached.size} telas abertas no começo, ${start.frontier.size} passagens fechadas`)
 const recruits = OBJECTIVES.filter((o) => o.kind === 'recruit')
 console.log(`ok: ${TILES.length} telas, ${REGIONS.length} regiões, ${EDGES.length} ligações, ${recruits.length} recrutas, ${prosperity(done)} PP no total`)
+
+// Posição real: toda tela tem lugar próprio, e todo caminho liga as duas telas dele.
+const real = JSON.parse(fs.readFileSync('src/data/layout-real.json', 'utf8'))
+const { DRAWN, SUB } = await import('../src/lib/exits.ts')
+const spots = new Set(Object.values(real.tiles).map(String))
+const badReal = []
+if (TILES.some((t) => !real.tiles[t.id])) badReal.push('tela sem posição')
+if (spots.size !== TILES.length) badReal.push('duas telas no mesmo lugar')
+for (const e of DRAWN) {
+  const r = real.routes[`${e.a}-${e.b}`]
+  const touches = (p, id) => Math.max(Math.abs(p[0] - real.tiles[id][0] * SUB), Math.abs(p[1] - real.tiles[id][1] * SUB)) === 2
+  if (!r || !touches(r[0], e.a) || !touches(r[r.length - 1], e.b)) badReal.push(`caminho ${e.a}-${e.b}`)
+}
+if (badReal.length) { console.error('posição real:', badReal); process.exit(1) }
+console.log(`ok: posição real com ${spots.size} telas e ${DRAWN.length} caminhos`)

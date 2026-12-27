@@ -391,6 +391,6 @@ button.cta:active { box-shadow: inset 0 4px 0 rgb(16 19 31 / .22); }
   .toast-area, .drawer-open .toast-area { left: 0; right: 0; bottom: calc(180px + env(safe-area-inset-bottom)); }
   .drawer-open .toast-area { bottom: 24px; }
 }
-@media (max-width: 420px) { .slot { width: 38px; } .slot i { width: 34px; } }
+@media (max-width: 420px) { .layers { gap: 1px; } .layers hr { display: none; } .slot { width: 34px; } .slot i { width: 31px; } }
 @keyframes rise { from { transform: translateY(60px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

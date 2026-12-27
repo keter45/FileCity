@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
-import { ChevronDown, CloudOff, Dumbbell, EyeOff, KeyRound, Languages, Lock, Package, Search, Store, Toilet, UserPlus, X } from 'lucide-react'
+import { ChevronDown, CloudOff, Dumbbell, EyeOff, KeyRound, Languages, Lock, Minimize2, Package, Search, Store, Toilet, UserPlus, X } from 'lucide-react'
 import { OBJECTIVES } from '../data/objectives.ts'
 import { REGION_BY_ID, TILES, TILE_BY_ID } from '../data/world.ts'
 import { LANG_INFO, LANGS, type Lang } from '../i18n/lang.ts'
@@ -84,12 +84,14 @@ interface LayerProps {
   layers: Record<Layer, boolean>
   hideDone: boolean
   reveal: boolean
+  compact: boolean
+  onCompact: () => void
   onLayer: (id: Layer) => void
   onHideDone: () => void
   onReveal: () => void
 }
 /** Barra de atalhos: serve de filtro e de legenda dos ícones do mapa. */
-export function LayerBar({ layers, hideDone, reveal, onLayer, onHideDone, onReveal }: LayerProps) {
+export function LayerBar({ layers, hideDone, reveal, onLayer, onHideDone, onReveal, compact, onCompact }: LayerProps) {
   const { ui } = useLang()
   return (
     <div className="layers frame" role="group" aria-label={ui.layersLabel}>
@@ -97,6 +99,7 @@ export function LayerBar({ layers, hideDone, reveal, onLayer, onHideDone, onReve
       <hr />
       <button type="button" className="slot" title={ui.hideDone} aria-pressed={hideDone} onClick={onHideDone} aria-label={ui.hideDone}><i><EyeOff aria-hidden /></i><span>{ui.hideDoneShort}</span></button>
       <button type="button" className="slot" title={ui.reveal} aria-pressed={reveal} onClick={onReveal} aria-label={ui.reveal}><i><CloudOff aria-hidden /></i><span>{ui.revealShort}</span></button>
+      <button type="button" className="slot" title={ui.compact} aria-pressed={compact} onClick={onCompact} aria-label={ui.compact}><i><Minimize2 aria-hidden /></i><span>{ui.compactShort}</span></button>
     </div>
   )
 }
