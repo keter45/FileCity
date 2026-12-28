@@ -14,6 +14,9 @@ export function prosperity(done: Done): number {
   return pp
 }
 
+/** Os 5 encontros com Nanimon contam como um recruta. */
+export const recruitCount = (done: Done) => OBJECTIVES.filter((o) => o.kind === 'recruit' && done.has(o.id)).length + Number(NANIMON_IDS.every((id) => done.has(id)))
+
 export interface Requirement { label: Text; met: boolean; objective?: string }
 
 const nameOf = (id: string) => each((lang) => OBJ_BY_ID.get(id)![lang].name)

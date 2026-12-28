@@ -1,0 +1,52 @@
+/* Importar save: mini guia, escolha do arquivo e conferência. */
+.save-open { color: var(--ink); font-weight: 650; }
+dialog.sv { width: min(540px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 18px 22px 16px; overflow-y: auto; }
+dialog.sv[open] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.sv header { display: flex; align-items: center; justify-content: space-between; margin-bottom: -10px; }
+.sv h2 { margin: 0; }
+.sv header .icon-btn { margin-right: -10px; }
+.sv strong { font-weight: 650; }
+.sv strong b { font-weight: 800; }
+
+.sv-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; counter-reset: step; }
+.sv-steps li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding-left: 38px; position: relative; counter-increment: step; }
+.sv-steps li::before { content: counter(step); color: var(--ink); position: absolute; left: 0; top: -2px; width: 26px; height: 26px; display: grid; place-items: center; background: var(--sun); font: 400 22px/1 var(--display); }
+.sv-path { display: flex; background: var(--ink); color: #fff; }
+.sv-path code { flex: 1; min-width: 0; padding: 9px 10px; font: 500 14px/1.5 Consolas, ui-monospace, monospace; overflow-wrap: anywhere; user-select: all; }
+.sv-path button { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 104px; min-height: 40px; padding: 0 12px; background: #2b3242; font-weight: 650; }
+.sv-path button:hover { background: #46505f; }
+
+/* Desenho da janela do Windows. Só ilustra: não recebe clique nem leitura de tela. */
+.sv-mock { border: 2px solid var(--line); background: var(--mist); font-size: 13px; color: var(--soft); user-select: none; }
+.sv-name { display: flex; align-items: center; gap: 8px; padding: 6px 8px; white-space: nowrap; }
+.sv-name i { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 2px 8px; background: #fff; color: var(--ink); box-shadow: 0 0 0 2px var(--red); }
+.sv-name em { padding: 2px 12px; background: #fff; box-shadow: 0 0 0 1px var(--line); }
+.sv-files { display: grid; padding: 4px; }
+.sv-files span { display: flex; align-items: center; gap: 8px; padding: 2px 8px; }
+.sv-files .sv-hit { background: #fff1bd; color: var(--ink); font-weight: 650; }
+.sv-files em { margin-left: auto; font-weight: 400; }
+
+.sv .sv-main { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; background: var(--red); color: #fff; font-weight: 650; }
+.sv .sv-main:hover { background: #b51230; }
+.sv .sv-drop { text-align: center; margin: -6px 0 0; padding: 8px; border: 2px dashed var(--line); color: var(--soft); font-size: 14px; }
+.sv.over .sv-drop { border-color: var(--red); background: #ffe9ec; color: var(--ink); font-weight: 650; }
+.sv .sv-private { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--soft); font-size: 14px; }
+.sv .sv-note { display: flex; gap: 8px; padding: 9px 11px; background: var(--mist); font-size: 15px; }
+.sv .sv-note svg { margin-top: 2px; }
+.sv .sv-note.warn { background: #fff1bd; }
+.sv .sv-note.bad { background: #ffdfe4; }
+
+.sv-game { display: grid; gap: 14px; }
+.sv-who { display: flex; align-items: center; gap: 14px; }
+.sv-who .px { width: 60px; height: 60px; }
+.sv-who p { display: grid; gap: 2px; }
+.sv-who strong { font: 400 30px/1 var(--display); }
+.sv-who span { display: flex; align-items: center; gap: 5px; color: var(--soft); }
+.sv-game dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.sv-game dl div { display: grid; justify-items: center; padding: 8px 4px; background: var(--mist); }
+.sv-game dt { order: 2; font-size: 14px; color: var(--soft); }
+.sv-game dd { margin: 0; font: 400 34px/1 var(--display); font-variant-numeric: tabular-nums; }
+.sv-acts { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
+.sv-acts button { min-height: 48px; text-align: center; background: var(--mist); font-weight: 650; }
+
+@media (max-width: 860px) { dialog.sv { padding: 14px 16px; } .sv-path { flex-direction: column; } .sv-mock { display: none; } }

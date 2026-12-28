@@ -1,11 +1,13 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { ArrowUpRight, BicepsFlexed, Check, ChevronRight, Clock, ListChecks, Lock, MapPin, Sparkles, Trophy, X } from 'lucide-react'
-import { NANIMON_IDS, OBJECTIVES, PHASES, PP_MILESTONES, type Objective } from '../data/objectives.ts'
+import { OBJECTIVES, PHASES, PP_MILESTONES, type Objective } from '../data/objectives.ts'
 import { TILE_BY_ID, REGION_BY_ID } from '../data/world.ts'
 import { LANG_INFO } from '../i18n/lang.ts'
 import { useLang } from '../i18n/useLang.ts'
-import type { Status } from '../lib/progress.ts'
+import { recruitCount, type Status } from '../lib/progress.ts'
+import type { GameSave } from '../lib/save.ts'
 import type { Saved } from '../lib/store.ts'
+import { SaveImport } from './SaveImport.tsx'
 import { DigiIcon, DiscordIcon, ObjectiveIcon, screenUrl } from './Icons.tsx'
 import { Wordmark } from './Wordmark.tsx'
 
@@ -22,6 +24,7 @@ interface Props {
   onToggle: (id: string) => void
   onGo: (tile: string, what?: string) => void
   onReset: () => void
+  onImport: (save: GameSave) => void
   onClose: () => void
   mode: Saved['mode']
   onMode: (mode: Saved['mode']) => void
@@ -30,13 +33,12 @@ interface Props {
 }
 const RECRUITS = OBJECTIVES.filter((o) => o.kind === 'recruit')
 
-export function SidePanel({ done, pp, statuses, next, readyCount, onToggle, onGo, onReset, onClose, mode, onMode, children }: Props) {
+export function SidePanel({ done, pp, statuses, next, readyCount, onToggle, onGo, onReset, onImport, onClose, mode, onMode, children }: Props) {
   const { lang, ui } = useLang()
   const place = (o: Objective) => { const t = TILE_BY_ID.get(o.tile)!; return `${REGION_BY_ID.get(t.region)!.name}, ${t.name[lang]}` }
   const [tab, setTab] = useState<'next' | 'route'>('next')
   const dialog = useRef<HTMLDialogElement>(null)
-  const nanimon = NANIMON_IDS.every((id) => done.has(id))
-  const got = RECRUITS.filter((o) => done.has(o.id)).length + (nanimon ? 1 : 0)
+  const got = recruitCount(done)
   const total = RECRUITS.length + 1
   const goal = PP_MILESTONES.find((m) => m.pp > pp)
   const current = next[0]?.phase ?? 0
@@ -123,7 +125,8 @@ export function SidePanel({ done, pp, statuses, next, readyCount, onToggle, onGo
           })}
       </div>
       <footer>
-        <button type="button" className="link" onClick={() => dialog.current?.showModal()} disabled={!done.size}>{ui.reset}</button>
+        <SaveImport done={done} onImport={onImport} />
+        <button type="button" className="link" onClick={() => dialog.current?.showModal()} disabled={!done.size} title={ui.reset}>{ui.resetShort}</button>
         <a className="link" href={LANG_INFO[lang].guide}>{ui.guide.link}</a>
         <details className="sources"><summary>{ui.sources}</summary>
           <p><a href="https://fliegenfuerst.github.io/dw1/recruitment/" target="_blank" rel="noreferrer">Recruitment Helper</a>, <a href="https://digiworldwiki.com/en/maps/" target="_blank" rel="noreferrer">DigiWorldWiki</a>, <a href="https://almarsguides.com/retro/walkthroughs/ps1/games/digimonworld/" target="_blank" rel="noreferrer">Almar's Guides</a>{ui.sourcesAnd}<a href="https://criticalhits.com.br/detonados/digimon-world-ps1-detonado/" target="_blank" rel="noreferrer">Critical Hits</a>. {ui.sourcesText}</p>

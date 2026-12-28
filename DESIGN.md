@@ -30,6 +30,9 @@ Direção: **File Island em plena luz do dia, com a cara da caixa japonesa do jo
 | [NN/g, Layer-cake Scanning](https://www.nngroup.com/articles/layer-cake-pattern-scanning/) | Guia escrito: nome em destaque e a mesma ordem de informação em todos os objetivos. |
 | [NN/g, Accordions](https://www.nngroup.com/articles/accordions-on-desktop/) | Guia escrito: nada recolhido. |
 | [Baymard, Line Length](https://baymard.com/blog/line-length-readability) | Guia escrito: coluna de 720 px, até 75 caracteres por linha. |
+| [Stardew Checkup](https://mouseypounds.github.io/stardew-checkup/) | Importar save: o caminho da pasta aparece junto do botão de escolher o arquivo, e o save é lido no navegador. |
+| [NN/g, Drag-and-Drop](https://www.nngroup.com/articles/drag-drop/) | Importar save: arrastar é opcional, sempre com um botão ao lado, e a área muda de cor quando o arquivo passa por cima. |
+| [Carbon, File Uploader](https://carbondesignsystem.com/components/file-uploader/usage) | Importar save: cada erro diz o que houve e o que fazer. |
 | [PatternFly, Primary-detail](https://www.patternfly.org/patterns/primary-detail/design-guidelines) | Tela selecionada destacada no mapa e detalhes à direita. |
 
 ## Regras
@@ -47,6 +50,7 @@ Direção: **File Island em plena luz do dia, com a cara da caixa japonesa do jo
 - **Disposição.** O botão "Compacto" vem ligado e mostra o mapa arrumado. Desligado, mostra a posição real: cada tela vai para o lado em que a saída fica no jogo, e o caminho sai do ponto certo da borda. Quando dois caminhos se cruzam, um passa por cima do outro.
 - **Sites úteis.** Faixa escura no fim do painel, nos três modos. A seta indica que abre em nova aba. Tudo em uma linha: nomes curtos, com o completo no `title`, e o ícone do Discord no remaster.
 - **Guia escrito.** Página de texto separada, feita para a busca e para quem prefere ler. No mapa é só um link no rodapé do painel, ao lado de "Fontes". Não ganha destaque: o caminho principal é marcar e seguir o próximo objetivo.
+- **Importar save.** Janela única com 3 passos numerados em amarelo e um desenho simples da janela do Windows em cada um. Depois do arquivo, mostra de quem é o jogo e o que vai mudar antes de preencher. Classes com prefixo `sv-`.
 - **Modo Evolução.** Campos à esquerda, resultado no lugar do mapa. O veredito fica preso no topo: verde evolui, amarelo erra o alvo, rosa vira Numemon. No celular é uma página só, com o veredito fixo no rodapé.
 - **Alinhamento.** Ícone e texto ficam a 8 px (`--ig`) ou 6 px dentro dos critérios (`--ig-s`), centrados na vertical. Ícones ocupam uma coluna fixa de 22 px, então os textos formam uma linha só. Título, campo, aviso e tabela começam na mesma margem. Entre título e conteúdo, 7 a 8 px; entre itens, 5 px; entre blocos, 12 a 14 px.
 - **Valores não quebram.** Número e unidade ficam na mesma linha. Abaixo de 1270 px a tela passa para uma coluna.

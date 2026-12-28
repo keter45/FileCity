@@ -71,6 +71,16 @@ O cálculo não considera os Digimon que você já teve, que perdem a vez para o
 
 Requisitos: [DigiWorldWiki](https://digiworldwiki.com/en/evolutions/). Ordem, prioridade e ícones de status do jogo: [Phoenix-Staffel](http://phoenix-staffel.de/digimon/DigimonWorld/evolution.html) e [guia de SydMontague](https://docs.google.com/document/d/1aHHXZXjZNDabFTWUdF055M0oshyC57kff5NVc2BTYGE/). Os requisitos das duas primeiras são iguais. Para refazer: `node scripts/build-evolutions.mjs <digimon.json da wiki> <digimon.js da Phoenix-Staffel>`.
 
+## Importar save
+
+O botão "Importar save", no rodapé do painel, lê um save do Digimon World Reloaded (`.dw1save`) e preenche o mapa. O arquivo é lido no navegador e nunca é enviado. Os saves ficam em `%APPDATA%\Digimon World Reloaded\saves`.
+
+- **Entra no mapa:** recrutas, vara de pesca, golpes aprendidos e, a partir de Rookie, o parceiro com peso, falhas, vitórias, disciplina, felicidade e status. O mapa vai até a tela em que o jogo foi salvo.
+- **Quem manda:** o save decide os recrutas e os golpes. Missões e baús marcados à mão continuam, menos os que dependem de um recruta que o save não tem. A janela avisa o que vai sair, e dá para desfazer.
+- **Fica de fora:** as outras missões e os baús, porque os sinais deles ainda não foram mapeados.
+
+O leitor é `src/lib/save.ts`, e o teste monta um save próprio (`scripts/check-save.mjs`). O formato do arquivo vem do [dw1-silicon](https://github.com/loafykitten/dw1-silicon), e os campos e a tabela de telas (`src/data/save-screens.json`), do [dw_decomp](https://github.com/jype0/dw_decomp) (MIT). Os termos do Reloaded proíbem extrair ou analisar com IA os arquivos do jogo: use só o save da própria pessoa e projetos públicos do jogo original.
+
 ## Posição real
 
 O mapa abre compacto. Desligar o botão "Compacto" mostra a posição real: cada tela fica do lado em que a saída está no jogo, e o caminho sai do ponto certo da borda.

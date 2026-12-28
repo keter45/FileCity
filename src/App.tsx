@@ -7,9 +7,10 @@ import { UI, type Ui } from './i18n/ui.ts'
 import { LangContext } from './i18n/useLang.ts'
 import { accessOf, gateFor, type Access } from './lib/access.ts'
 import { GEO } from './lib/geometry.ts'
-import { prosperity, statusOf, suggestions, withPrerequisites, type Status } from './lib/progress.ts'
+import { prosperity, recruitCount, statusOf, suggestions, withPrerequisites, type Status } from './lib/progress.ts'
 import { MOVE_BY_ID, PARTNER_BY_ID, spotsOf, teachersOf, tilesOf, FOES } from './lib/moves.ts'
 import { canEvolve, freshFor, techCount, type Raising } from './lib/evolution.ts'
+import { mergeSave, type GameSave } from './lib/save.ts'
 import { useSaved, useSelection, type Layer, type Saved } from './lib/store.ts'
 import { usePanZoom } from './lib/usePanZoom.ts'
 import { Drawer } from './components/Drawer.tsx'
@@ -123,6 +124,16 @@ export function App() {
     if (o) setToast({ undo, text: (ui) => ui.marked(o[ui.id].name, added.length - 1) + (opened.length ? `. ${ui.opened(opened)}` : '') })
   }, [saved.done, done, access, patch])
   const reset = useCallback(() => { setToast({ text: (ui) => ui.wasReset, undo: { done: saved.done } }); patch({ done: [] }) }, [saved.done, patch])
+  const importSave = useCallback((game: GameSave) => {
+    const after = new Set(mergeSave(game, done).done)
+    const points = prosperity(after)
+    const undo = { done: saved.done, learned: saved.learned, partner: saved.partner, raising: saved.raising, goal: saved.goal }
+    // Bebês não têm golpes nem evolução nos outros modos: o parceiro de lá continua o mesmo.
+    patch({ done: [...after], learned: game.learned, ...(game.partner && { partner: game.partner, raising: game.raising, goal: game.partner === saved.partner ? saved.goal : undefined }) })
+    setToast({ text: (ui) => ui.save.applied(recruitCount(after), points), undo })
+    setPanel(false)
+    if (game.tile && accessOf(after, points).reached.has(game.tile)) { const { x, y } = geo.at(game.tile); flyTo(x, y, insets(!!selected)) }
+  }, [done, saved, patch, geo, flyTo, selected])
   useEffect(() => {
     if (!toast) return
     const t = setTimeout(() => setToast(null), 7000)
@@ -189,7 +200,7 @@ export function App() {
   return (
     <LangContext value={lang}>
     <div className={`app${panel ? ' panel-open' : ''}${tile ? ' drawer-open' : ''}${evolving ? ' evolving' : ''}`}>
-      <SidePanel done={done} pp={pp} statuses={statuses} next={next} readyCount={readyCount} onToggle={toggle} onGo={go} onReset={reset} onClose={() => setPanel(false)} mode={saved.mode} onMode={setMode}>
+      <SidePanel done={done} pp={pp} statuses={statuses} next={next} readyCount={readyCount} onToggle={toggle} onGo={go} onReset={reset} onImport={importSave} onClose={() => setPanel(false)} mode={saved.mode} onMode={setMode}>
         {evolving
           ? <RaisingPanel partner={grown} raising={raising} onPartner={setPartner} onChange={setRaising} onClear={clearRaising} />
           : <MovesPanel partner={partner} move={move} learned={learned} world={reach} onPartner={setPartner} onMove={chooseMove} onLearn={learn} onGo={go} />}

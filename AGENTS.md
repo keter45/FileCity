@@ -7,6 +7,7 @@ Antes de iniciar qualquer trabalho de design, leia e siga `F:\Projetos\AGENTS.md
 - `src/data/loot.json` é gerado por `scripts/build-data.mjs`. Não edite à mão.
 - `src/data/moves.json` é gerado por `scripts/build-moves.mjs`. As regras do modo Golpes ficam em `src/lib/moves.ts`, a tela em `src/components/MovesPanel.tsx` e os estilos em `src/moves.css`.
 - `src/data/evolutions.json` é gerado por `scripts/build-evolutions.mjs`. As regras do modo Evolução ficam em `src/lib/evolution.ts`, a tela em `src/components/EvolutionPanel.tsx` e os estilos em `src/evolution.css`. Com alvo secreto, nenhum texto ou ícone pode mostrar quem está vindo.
+- O leitor de saves do Reloaded fica em `src/lib/save.ts`, a janela em `src/components/SaveImport.tsx` e os estilos em `src/save.css`. Não coloque o save de ninguém no repositório: o teste monta um próprio.
 - Para testar sem tocar no progresso real de `localhost:5191`, use outro nome no mesmo servidor, como `http://teste.localhost:5191`.
 - O que abre cada passagem é o último campo da ligação em `world.ts` (ids de objetivo ou PP). `src/lib/access.ts` calcula o que está aberto, a borda e o que fica sob a névoa.
 - Sprites novos entram em `public/assets/digimon` ou `items` (16 px). Depois rode `python scripts/make-stickers.py` para gerar os contornos.
