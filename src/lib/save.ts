@@ -6,13 +6,15 @@ import { canEvolve, freshFor, type Raising } from './evolution.ts'
 import { MOVES, PARTNER_BY_ID } from './moves.ts'
 import { withPrerequisites, type Done } from './progress.ts'
 
-/** `empty`: partida criada, mas ainda sem Digimon parceiro. */
-export type SaveProblem = 'type' | 'version' | 'damaged' | 'empty'
+/** `empty`: partida criada, mas ainda sem Digimon parceiro. `none`: pasta sem nenhum save. */
+export type SaveProblem = 'type' | 'version' | 'damaged' | 'empty' | 'none'
 export class SaveError extends Error {
   problem: SaveProblem
   constructor(problem: SaveProblem) { super(problem); this.problem = problem }
 }
 export interface GameSave {
+  /** quando o jogo salvou, em milissegundos */
+  at: number
   player: string
   /** tempo de jogo */
   hours: number
@@ -29,6 +31,8 @@ export interface GameSave {
   tile: string | null
 }
 
+/** Um save tem menos de 10 KB. Acima disto nem vale ler. */
+export const TOO_BIG = 1_000_000
 const HEADER = 32
 const PAYLOAD = 0xf00
 /** Número de cada Digimon no jogo, a partir do 1. */
@@ -73,6 +77,7 @@ export function readSave(file: Uint8Array): GameSave {
   const learned = MOVES.filter((_, i) => { const n = i < SECOND_DYNAMITE ? i : i + 1; return view.getUint32(0x1bc + (n >> 5) * 4, true) & (1 << (n & 31)) }).map((m) => m.id)
   const partner = PARTNER_BY_ID.get(species)
   return {
+    at: head.getUint32(20, true) * 1000,
     player: text(0x467),
     hours: num(0x1da),
     minutes: num(0x1dc),

@@ -77,9 +77,11 @@ O botão "Importar save", no rodapé do painel, lê um save do Digimon World Rel
 
 - **Entra no mapa:** recrutas, vara de pesca, golpes aprendidos e, a partir de Rookie, o parceiro com peso, falhas, vitórias, disciplina, felicidade e status. O mapa vai até a tela em que o jogo foi salvo.
 - **Quem manda:** o save decide os recrutas e os golpes. Missões e baús marcados à mão continuam, menos os que dependem de um recruta que o save não tem. A janela avisa o que vai sair, e dá para desfazer.
+- **Uma vez ou ao vivo:** escolher o arquivo lê o save uma vez. Arrastar o save (ou a pasta `saves`) liga o "Save ao vivo": a página relê o arquivo a cada 2 segundos e avisa o que mudou. Vale enquanto a aba estiver aberta. Testado no Chrome, no Edge e no Firefox. A mudança é percebida pela assinatura e pela hora dentro do save, porque o Firefox congela a data de um arquivo arrastado sozinho.
+- **Outro slot:** o mapa só passa para outro slot se for a mesma partida (mesmo jogador, mais tempo de jogo e nenhum recruta a menos). Se o slot acompanhado virar outro jogo, ele para e avisa.
 - **Fica de fora:** as outras missões e os baús, porque os sinais deles ainda não foram mapeados.
 
-O leitor é `src/lib/save.ts`, e o teste monta um save próprio (`scripts/check-save.mjs`). O formato do arquivo vem do [dw1-silicon](https://github.com/loafykitten/dw1-silicon), e os campos e a tabela de telas (`src/data/save-screens.json`), do [dw_decomp](https://github.com/jype0/dw_decomp) (MIT). Os termos do Reloaded proíbem extrair ou analisar com IA os arquivos do jogo: use só o save da própria pessoa e projetos públicos do jogo original.
+O leitor é `src/lib/save.ts`, o acompanhamento é `src/lib/liveSave.ts`, e o teste monta um save próprio (`scripts/check-save.mjs`). O acesso permanente a arquivos (`showOpenFilePicker`) não serve, porque o Chrome bloqueia tudo em `%APPDATA%`; por isso o ao vivo depende de arrastar. O formato do arquivo vem do [dw1-silicon](https://github.com/loafykitten/dw1-silicon), e os campos e a tabela de telas (`src/data/save-screens.json`), do [dw_decomp](https://github.com/jype0/dw_decomp) (MIT). Os termos do Reloaded proíbem extrair ou analisar com IA os arquivos do jogo: use só o save da própria pessoa e projetos públicos do jogo original.
 
 ## Posição real
 

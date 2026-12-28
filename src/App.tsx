@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowUp, BicepsFlexed, House, ListChecks, Maximize, Minus, Plus, Undo2 } from 'lucide-react'
-import { OBJECTIVES, OBJ_BY_ID } from './data/objectives.ts'
+import { NANIMON_IDS, OBJECTIVES, OBJ_BY_ID } from './data/objectives.ts'
 import { REGION_BY_ID, TILES, TILE_BY_ID } from './data/world.ts'
 import { LANG_INFO, SITE, startLang, type Lang } from './i18n/lang.ts'
 import { UI, type Ui } from './i18n/ui.ts'
@@ -10,6 +10,7 @@ import { GEO } from './lib/geometry.ts'
 import { prosperity, recruitCount, statusOf, suggestions, withPrerequisites, type Status } from './lib/progress.ts'
 import { MOVE_BY_ID, PARTNER_BY_ID, spotsOf, teachersOf, tilesOf, FOES } from './lib/moves.ts'
 import { canEvolve, freshFor, techCount, type Raising } from './lib/evolution.ts'
+import { useLiveSave, type Live, type Stopped } from './lib/liveSave.ts'
 import { mergeSave, type GameSave } from './lib/save.ts'
 import { useSaved, useSelection, type Layer, type Saved } from './lib/store.ts'
 import { usePanZoom } from './lib/usePanZoom.ts'
@@ -124,20 +125,48 @@ export function App() {
     if (o) setToast({ undo, text: (ui) => ui.marked(o[ui.id].name, added.length - 1) + (opened.length ? `. ${ui.opened(opened)}` : '') })
   }, [saved.done, done, access, patch])
   const reset = useCallback(() => { setToast({ text: (ui) => ui.wasReset, undo: { done: saved.done } }); patch({ done: [] }) }, [saved.done, patch])
-  const importSave = useCallback((game: GameSave) => {
-    const after = new Set(mergeSave(game, done).done)
-    const points = prosperity(after)
+  const applySave = useCallback((game: GameSave) => {
+    const merged = mergeSave(game, done)
+    const after = new Set(merged.done)
     const undo = { done: saved.done, learned: saved.learned, partner: saved.partner, raising: saved.raising, goal: saved.goal }
     // Bebês não têm golpes nem evolução nos outros modos: o parceiro de lá continua o mesmo.
     patch({ done: [...after], learned: game.learned, ...(game.partner && { partner: game.partner, raising: game.raising, goal: game.partner === saved.partner ? saved.goal : undefined }) })
+    return { after, removed: merged.removed, undo }
+  }, [done, saved, patch])
+  // O jogo salvou de novo: conta o que mudou, sem mover o mapa de quem está olhando.
+  const onLiveGame = useCallback((game: GameSave, before: GameSave) => {
+    const { removed, undo } = applySave(game)
+    const added = game.done.filter((id) => !done.has(id) && (!NANIMON_IDS.includes(id) || id === NANIMON_IDS.at(-1)))
+    const moves = game.learned.filter((id) => !saved.learned.includes(id)).map((id) => MOVE_BY_ID.get(id)!.name)
+    const partner = game.species !== before.species && game.species
+    if (!added.length && !moves.length && !partner && !removed.length) return
+    setToast({ undo, text: (ui) => {
+      const { news, andMore } = ui.save
+      const list = (names: string[]) => (names.length > 3 ? andMore(names.slice(0, 2).join(', '), names.length - 2) : names.join(', '))
+      const name = (id: string) => OBJ_BY_ID.get(id)?.[ui.id].name ?? id
+      const recruits = added.filter((id) => id !== 'fishrod').map(name)
+      return [recruits.length && news.recruits(list(recruits), recruits.length), added.includes('fishrod') && news.got(name('fishrod')), partner && news.partner(partner), moves.length && news.moves(list(moves), moves.length), removed.length && news.removed(list(removed.map(name)))].filter(Boolean).join('. ')
+    } })
+  }, [applySave, done, saved.learned])
+  const onLiveStop = useCallback((why: Stopped) => setToast({ text: (ui) => ui.save.stops[why] }), [])
+  const { live, follow } = useLiveSave(onLiveGame, onLiveStop)
+  const stopLive = useCallback(() => { follow(null); setToast({ text: (ui) => ui.save.stopped }) }, [follow])
+  const importSave = useCallback((game: GameSave, next?: Live) => {
+    const { after, undo } = applySave(game)
+    const points = prosperity(after)
+    follow(next ?? null)
     setToast({ text: (ui) => ui.save.applied(recruitCount(after), points), undo })
     setPanel(false)
     if (game.tile && accessOf(after, points).reached.has(game.tile)) { const { x, y } = geo.at(game.tile); flyTo(x, y, insets(!!selected)) }
-  }, [done, saved, patch, geo, flyTo, selected])
+  }, [applySave, follow, geo, flyTo, selected])
   useEffect(() => {
     if (!toast) return
-    const t = setTimeout(() => setToast(null), 7000)
-    return () => clearTimeout(t)
+    let t: ReturnType<typeof setTimeout>
+    // Aviso que chega com a aba escondida espera a pessoa voltar.
+    const start = () => { clearTimeout(t); if (!document.hidden) t = setTimeout(() => setToast(null), 7000) }
+    start()
+    document.addEventListener('visibilitychange', start)
+    return () => { clearTimeout(t); document.removeEventListener('visibilitychange', start) }
   }, [toast])
 
   // Modo Golpes. O golpe escolhido vale só para a visita; parceiro e golpes aprendidos ficam salvos.
@@ -200,7 +229,7 @@ export function App() {
   return (
     <LangContext value={lang}>
     <div className={`app${panel ? ' panel-open' : ''}${tile ? ' drawer-open' : ''}${evolving ? ' evolving' : ''}`}>
-      <SidePanel done={done} pp={pp} statuses={statuses} next={next} readyCount={readyCount} onToggle={toggle} onGo={go} onReset={reset} onImport={importSave} onClose={() => setPanel(false)} mode={saved.mode} onMode={setMode}>
+      <SidePanel done={done} pp={pp} statuses={statuses} next={next} readyCount={readyCount} onToggle={toggle} onGo={go} onReset={reset} saving={{ live, onImport: importSave, onStop: stopLive }} onClose={() => setPanel(false)} mode={saved.mode} onMode={setMode}>
         {evolving
           ? <RaisingPanel partner={grown} raising={raising} onPartner={setPartner} onChange={setRaising} onClear={clearRaising} />
           : <MovesPanel partner={partner} move={move} learned={learned} world={reach} onPartner={setPartner} onMove={chooseMove} onLearn={learn} onGo={go} />}

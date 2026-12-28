@@ -5,9 +5,8 @@ import { TILE_BY_ID, REGION_BY_ID } from '../data/world.ts'
 import { LANG_INFO } from '../i18n/lang.ts'
 import { useLang } from '../i18n/useLang.ts'
 import { recruitCount, type Status } from '../lib/progress.ts'
-import type { GameSave } from '../lib/save.ts'
 import type { Saved } from '../lib/store.ts'
-import { SaveImport } from './SaveImport.tsx'
+import { SaveImport, type SaveProps } from './SaveImport.tsx'
 import { DigiIcon, DiscordIcon, ObjectiveIcon, screenUrl } from './Icons.tsx'
 import { Wordmark } from './Wordmark.tsx'
 
@@ -24,7 +23,7 @@ interface Props {
   onToggle: (id: string) => void
   onGo: (tile: string, what?: string) => void
   onReset: () => void
-  onImport: (save: GameSave) => void
+  saving: Omit<SaveProps, 'done'>
   onClose: () => void
   mode: Saved['mode']
   onMode: (mode: Saved['mode']) => void
@@ -33,7 +32,7 @@ interface Props {
 }
 const RECRUITS = OBJECTIVES.filter((o) => o.kind === 'recruit')
 
-export function SidePanel({ done, pp, statuses, next, readyCount, onToggle, onGo, onReset, onImport, onClose, mode, onMode, children }: Props) {
+export function SidePanel({ done, pp, statuses, next, readyCount, onToggle, onGo, onReset, saving, onClose, mode, onMode, children }: Props) {
   const { lang, ui } = useLang()
   const place = (o: Objective) => { const t = TILE_BY_ID.get(o.tile)!; return `${REGION_BY_ID.get(t.region)!.name}, ${t.name[lang]}` }
   const [tab, setTab] = useState<'next' | 'route'>('next')
@@ -125,7 +124,7 @@ export function SidePanel({ done, pp, statuses, next, readyCount, onToggle, onGo
           })}
       </div>
       <footer>
-        <SaveImport done={done} onImport={onImport} />
+        <SaveImport done={done} {...saving} />
         <button type="button" className="link" onClick={() => dialog.current?.showModal()} disabled={!done.size} title={ui.reset}>{ui.resetShort}</button>
         <a className="link" href={LANG_INFO[lang].guide}>{ui.guide.link}</a>
         <details className="sources"><summary>{ui.sources}</summary>

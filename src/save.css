@@ -1,5 +1,9 @@
 /* Importar save: mini guia, escolha do arquivo e conferência. */
 .save-open { color: var(--ink); font-weight: 650; }
+.save-open.on { display: flex; align-items: center; gap: 6px; }
+.sv-dot { flex: none; width: 10px; height: 10px; background: var(--ok); animation: sv-beat 2s steps(2, jump-none) infinite; }
+@keyframes sv-beat { to { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .sv-dot { animation: none; } }
 dialog.sv { width: min(540px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 18px 22px 16px; overflow-y: auto; }
 dialog.sv[open] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .sv header { display: flex; align-items: center; justify-content: space-between; margin-bottom: -10px; }
@@ -28,11 +32,16 @@ dialog.sv[open] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14p
 
 .sv .sv-main { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; background: var(--red); color: #fff; font-weight: 650; }
 .sv .sv-main:hover { background: #b51230; }
-.sv .sv-drop { text-align: center; margin: -6px 0 0; padding: 8px; border: 2px dashed var(--line); color: var(--soft); font-size: 14px; }
-.sv.over .sv-drop { border-color: var(--red); background: #ffe9ec; color: var(--ink); font-weight: 650; }
+.sv .sv-drop { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 76px; border: 3px dashed var(--red); font-weight: 650; }
+dialog.sv > .sv-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin: 0; border: 2px solid var(--ink); }
+.sv .sv-ways button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; font-weight: 650; }
+.sv .sv-ways button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.sv.over .sv-drop { background: #ffe9ec; }
 .sv .sv-private { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--soft); font-size: 14px; }
 .sv .sv-note { display: flex; gap: 8px; padding: 9px 11px; background: var(--mist); font-size: 15px; }
 .sv .sv-note svg { margin-top: 2px; }
+.sv .sv-note.good { background: #d5f2dc; align-items: center; }
+.sv .sv-note.good svg { margin-top: 0; }
 .sv .sv-note.warn { background: #fff1bd; }
 .sv .sv-note.bad { background: #ffdfe4; }
 
@@ -47,6 +56,7 @@ dialog.sv[open] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14p
 .sv-game dt { order: 2; font-size: 14px; color: var(--soft); }
 .sv-game dd { margin: 0; font: 400 34px/1 var(--display); font-variant-numeric: tabular-nums; }
 .sv-acts { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
+.sv-acts.even { grid-template-columns: 1fr 1fr; }
 .sv-acts button { min-height: 48px; text-align: center; background: var(--mist); font-weight: 650; }
 
-@media (max-width: 860px) { dialog.sv { padding: 14px 16px; } .sv-path { flex-direction: column; } .sv-mock { display: none; } }
+@media (max-width: 860px) { dialog.sv { padding: 14px 16px; } .sv-path { flex-direction: column; } .sv-mock, dialog.sv > .sv-ways { display: none; } }
