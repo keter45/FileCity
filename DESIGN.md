@@ -34,6 +34,10 @@ Direção: **File Island em plena luz do dia, com a cara da caixa japonesa do jo
 | [NN/g, Drag-and-Drop](https://www.nngroup.com/articles/drag-drop/) | Importar save: arrastar é opcional, sempre com um botão ao lado, e a área muda de cor quando o arquivo passa por cima. |
 | [NN/g, Visibility of System Status](https://www.nngroup.com/articles/visibility-system-status/) | Save ao vivo: o estado ligado fica sempre visível no rodapé, com o slot e a hora do último save na janela. |
 | [Carbon, File Uploader](https://carbondesignsystem.com/components/file-uploader/usage) | Importar save: cada erro diz o que houve e o que fazer. |
+| Tela Chart do próprio jogo | Árvore de evolução: um Digimon no centro, de onde vem à esquerda, no que vira à direita, uma linha de cada cor e fundo escuro. Acrescentamos o estágio seguinte e a troca de centro com um clique. |
+| [Redução de cruzamentos em grafos](https://vikram-bajaj.gitbook.io/cs-gy-6313-information-visualization/networks-and-trees/visualizing-network-data/node-link-diagrams/clutter-reduction) | Árvore: só as ligações de quem está no centro, e o cartão apontado acende o caminho dele e apaga o resto. |
+| [NN/g, Comparison Tables](https://www.nngroup.com/articles/comparison-tables/) | Linha evolutiva: mesmo requisito na mesma linha da tabela, uma coluna por etapa, e traço no que uma etapa não pede. |
+| [NN/g, Mobile Tables](https://www.nngroup.com/articles/mobile-tables/) | Árvore no celular: rola de lado, já aberta no Digimon e nas evoluções dele, com as linhas cortadas mostrando que continua. |
 | [PatternFly, Primary-detail](https://www.patternfly.org/patterns/primary-detail/design-guidelines) | Tela selecionada destacada no mapa e detalhes à direita. |
 
 ## Regras
@@ -62,6 +66,8 @@ Direção: **File Island em plena luz do dia, com a cara da caixa japonesa do jo
 - **Sem spoiler por padrão.** A lista de evoluções começa fechada. Enquanto isso, a faixa do topo não cita nomes e a zona segura mostra só quantidades. Ao abrir uma vez, fica aberta nas próximas visitas. Um alvo secreto novo volta a fechar a lista.
 - **Fundo.** Mesmo mar do mapa (`--waves`), com nuvens em `--sky`. A faixa fixa do topo repete o fundo alinhado para cobrir o que rola por baixo.
 - **Critério.** Bloco com ícone, valor e sinal: check verde é cumprido, traço é falta, X riscado é passou do limite. Quatro quadradinhos contam os critérios e ficam verdes a partir de 3.
+- **Critérios ou Árvore.** Duas formas de ver o mesmo resultado, com a escolha salva. "Zona segura" e "Outros desvios" aparecem nas duas. Na árvore, ficam ao lado a partir de 1500px e embaixo dela em telas menores, para não espremer as colunas. "Critérios" é o padrão. O veredito do topo vale para as duas.
+- **Árvore.** Janela escura com até quatro colunas: de onde vem, centro em amarelo, próximo estágio e o seguinte. A linha do próximo estágio usa as seis cores do jogo e passa a cor adiante, mais fina. Linha tracejada e estrela indicam evolução por evento, sem critérios. O pino vermelho marca o parceiro. Os quadradinhos de critérios só aparecem nas evoluções dele. Clicar em um cartão escolhe a linha até ele, sem trocar o centro: o caminho fica aceso, as alternativas do meio ficam a meia luz e o cartão de baixo compara as duas etapas ("1000 → 300"), com verde e check no que já foi cumprido. Trocar o centro é um botão à parte. Com a lista fechada ou alvo secreto, os cartões da direita mostram "?", como no jogo.
 - **Zona segura.** Tabela de peso por falhas. Verde com adesivos é seguro, listra rosa é risco, contorno vermelho com pino é a posição atual.
 - **Biomas.** Cada região tem cor e um desenho repetido próprio, definidos em `src/components/Terrain.tsx`.
 - **Linhas.** Cheia é passagem livre, tracejada é fechada, vermelha é viagem rápida e só aparece com a tela selecionada.

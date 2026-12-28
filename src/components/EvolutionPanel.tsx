@@ -12,11 +12,11 @@ import { Picker } from './MovesPanel.tsx'
 const MISTAKES: LucideIcon[] = [Utensils, Toilet, MoonStar]
 const MARKS: Record<State, LucideIcon> = { ok: Check, missing: Minus, over: X }
 const LIMITS: Partial<Record<Field, [number, number]>> = { weight: [1, 99], care: [0, 99], battles: [0, 999], techs: [0, 58], disc: [0, 100], happy: [-100, 100], hp: [0, 9999], mp: [0, 9999] }
-const bound = (l: Limit) => (l.max !== undefined ? `≤ ${l.max}` : `≥ ${l.min}`)
+export const bound = (l: Limit) => (l.max !== undefined ? `≤ ${l.max}` : `≥ ${l.min}`)
 const span = (from: number, to: number | null, open: (n: number) => string) => (to === null ? open(from) : from === to ? `${from}` : `${from}–${to}`)
 
 /** Texto com **palavras-chave** em negrito. */
-const Rich = ({ children }: { children: string }) => children.split('**').map((t, i) => (i % 2 ? <strong key={i}>{t}</strong> : t))
+export const Rich = ({ children }: { children: string }) => children.split('**').map((t, i) => (i % 2 ? <strong key={i}>{t}</strong> : t))
 
 /** Nome do campo com uma explicação. Abre com o mouse, com o foco do teclado ou com toque. Fecha com Esc ou ao sair. */
 function Hint({ label, children }: { label: ReactNode; children: ReactNode }) {
@@ -128,25 +128,26 @@ export function RaisingPanel({ partner, raising, onPartner, onChange, onClear }:
 
 /* ---------------------------------------------------------------- resultado */
 /** Quantos dos 4 critérios já valem. A partir de 3 fica verde. */
-function Pips({ score }: { score: number }) {
+export function Pips({ score }: { score: number }) {
   const { ui } = useLang()
   return <span className={`pips${score >= 3 ? ' enough' : ''}`} role="img" aria-label={ui.evolve.met(score)}>{CRITERIA.map((c, i) => <i key={c} className={i < score ? 'on' : ''} />)}</span>
 }
 
-function Needs({ check, me, partner }: { check: Checked; me: Raising; partner: Partner }) {
+/** `plain`: só os números, sem dizer o que já foi cumprido. Para quem não é evolução do parceiro atual. */
+export function Needs({ check, me, partner, plain }: { check: Checked; me: Raising; partner: Partner; plain?: boolean }) {
   const { ui } = useLang()
   const e = ui.evolve
   const { evo, states } = check
   const met = bonusMet(evo, me, partner)
   const b = evo.bonus
-  const item = (key: Field | 'partner', ok: boolean, body: ReactNode) => <li key={key} className={ok ? 'met' : ''}>{key === 'partner' ? <DigiIcon name={partner.id} /> : <StatIcon name={key} />}<span>{body}</span></li>
+  const item = (key: Field | 'partner', ok: boolean, body: ReactNode) => <li key={key} className={ok && !plain ? 'met' : ''}>{key === 'partner' ? <DigiIcon name={evo.bonus.partner!} /> : <StatIcon name={key} />}<span>{body}</span></li>
   const rows: Record<Criterion, ReactNode> = {
     stats: STAT_KEYS.filter((k) => evo.stats[k]).map((k) => item(k, (me[k] ?? 0) >= evo.stats[k]!, <><abbr title={e.stat[k]}>{e.statShort[k]}</abbr> {evo.stats[k]}</>)),
     weight: item('weight', states.weight === 'ok', `${evo.weight[0]}–${evo.weight[1]} g`),
     care: item('care', states.care === 'ok', bound(evo.care)),
     bonus: <>
-      {/* Só interessa se for o Digimon escolhido: para os outros, este bônus é impossível. */}
-      {b.partner && met.partner && item('partner', true, e.comesFrom(b.partner))}
+      {/* Só interessa se for o Digimon escolhido: para os outros, este bônus é impossível. Sem parceiro na conta, aparece sempre. */}
+      {b.partner && (met.partner || plain) && item('partner', true, e.comesFrom(b.partner))}
       {b.techs !== undefined && item('techs', met.techs, e.moves(b.techs))}
       {b.battles && item('battles', met.battles, e.wins(bound(b.battles)))}
       {b.disc !== undefined && item('disc', met.disc, `${e.disc} ${b.disc}`)}
@@ -158,8 +159,8 @@ function Needs({ check, me, partner }: { check: Checked; me: Raising; partner: P
     <dl className="needs">{CRITERIA.map((c) => {
       const Mark = MARKS[states[c]]
       return (
-        <div key={c} className={`n-${c} ${states[c]}`}>
-          <dt>{names[c]}<Mark className="state" aria-label={e.state[states[c]]} /></dt>
+        <div key={c} className={plain ? `n-${c}` : `n-${c} ${states[c]}`}>
+          <dt>{names[c]}{!plain && <Mark className="state" aria-label={e.state[states[c]]} />}</dt>
           <dd><ul>{rows[c]}</ul></dd>
         </div>
       )
@@ -312,7 +313,7 @@ function Roulette({ partner, me, goal, check, onGoal }: { partner: Partner; me: 
   return (
     <section className="roulette frame has-goal" aria-live="polite">
       {window_}
-      <div className="who-is"><p>{goal.secret ? e.secret : e.tracking}</p><h3 tabIndex={-1}>{goal.secret ? '???' : goal.id}</h3><Pips score={check.score} /></div>
+      <div className="who-is"><p>{goal.secret ? e.secret : e.tracking}{!goal.secret && goal.then && `, ${e.tree.then(goal.then)}`}</p><h3 tabIndex={-1}>{goal.secret ? '???' : goal.id}</h3><Pips score={check.score} /></div>
       <Needs check={check} me={me} partner={partner} />
       <div className="acts">
         {goal.secret && <button type="button" disabled={!!face} onClick={() => onGoal({ ...goal, secret: false })}><Eye aria-hidden />{e.reveal}</button>}
@@ -323,7 +324,7 @@ function Roulette({ partner, me, goal, check, onGoal }: { partner: Partner; me: 
   )
 }
 
-export function EvolutionBoard({ partner, raising: me, goal, onGoal, listed, onListed }: { partner: Partner; raising: Raising; goal: Goal | null; onGoal: (g: Goal | undefined) => void; listed: boolean; onListed: (open: boolean) => void }) {
+export function EvolutionBoard({ partner, raising: me, goal, onGoal, listed, onListed, views, tree }: { views: ReactNode; tree: ReactNode; partner: Partner; raising: Raising; goal: Goal | null; onGoal: (g: Goal | undefined) => void; listed: boolean; onListed: (open: boolean) => void }) {
   const { ui } = useLang()
   const e = ui.evolve
   const reading = useMemo(() => readingOf(partner, me), [partner, me])
@@ -372,12 +373,13 @@ export function EvolutionBoard({ partner, raising: me, goal, onGoal, listed, onL
           <div><h2>{v.title}</h2><p>{v.text}</p></div>
         </section>
       </div>
-      <div className="board-main" ref={main}>
+      {views}
+      {tree ? <div className="board-main">{tree}</div> : <div className="board-main" ref={main}>
         {!single && <Roulette partner={partner} me={me} goal={goal} check={aim} onGoal={onGoal} />}
         <div className="evos frame">
           <details open={shown}><summary onClick={(ev) => { ev.preventDefault(); toggle() }}>{shown ? e.hideList : e.spoiler}{!shown && <small>{secret ? e.spoilerNote : e.options(evolutionsOf(partner).length)}</small>}</summary>{shown && list}</details>
         </div>
-      </div>
+      </div>}
       <aside className="board-side">
         <SafeZone partner={partner} me={me} secret={secret || !listed} tracked={tracked} />
         <section className="traps frame"><h3>{e.traps}</h3>

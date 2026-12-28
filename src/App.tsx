@@ -12,10 +12,11 @@ import { MOVE_BY_ID, PARTNER_BY_ID, spotsOf, teachersOf, tilesOf, FOES } from '.
 import { canEvolve, freshFor, techCount, type Raising } from './lib/evolution.ts'
 import { useLiveSave, type Live, type Stopped } from './lib/liveSave.ts'
 import { mergeSave, type GameSave } from './lib/save.ts'
-import { useSaved, useSelection, type Layer, type Saved } from './lib/store.ts'
+import { goalAfter, useSaved, useSelection, type Layer, type Saved } from './lib/store.ts'
 import { usePanZoom } from './lib/usePanZoom.ts'
 import { Drawer } from './components/Drawer.tsx'
 import { EvolutionBoard, LimitsOverview, RaisingPanel, VerdictLine } from './components/EvolutionPanel.tsx'
+import { EvolutionTree, ViewSwitch } from './components/EvolutionTree.tsx'
 import { MovesPanel, TileFoes } from './components/MovesPanel.tsx'
 import { MapView } from './components/MapView.tsx'
 import { SidePanel } from './components/SidePanel.tsx'
@@ -130,7 +131,7 @@ export function App() {
     const after = new Set(merged.done)
     const undo = { done: saved.done, learned: saved.learned, partner: saved.partner, raising: saved.raising, goal: saved.goal }
     // Bebês não têm golpes nem evolução nos outros modos: o parceiro de lá continua o mesmo.
-    patch({ done: [...after], learned: game.learned, ...(game.partner && { partner: game.partner, raising: game.raising, goal: game.partner === saved.partner ? saved.goal : undefined }) })
+    patch({ done: [...after], learned: game.learned, ...(game.partner && { partner: game.partner, raising: game.raising, goal: game.partner === saved.partner ? saved.goal : goalAfter(saved.goal, game.partner) }) })
     return { after, removed: merged.removed, undo }
   }, [done, saved, patch])
   // O jogo salvou de novo: conta o que mudou, sem mover o mapa de quem está olhando.
@@ -221,9 +222,13 @@ export function App() {
   }, [grown, saved.raising, patch])
   const setPartner = useCallback((id: string) => {
     setMoveId(null)
-    if (id !== saved.partner) patch({ partner: id, raising: freshFor(id, saved.raising), goal: undefined })
-  }, [saved.partner, saved.raising, patch])
+    if (id !== saved.partner) patch({ partner: id, raising: freshFor(id, saved.raising), goal: goalAfter(saved.goal, id) })
+  }, [saved.partner, saved.raising, saved.goal, patch])
   const board = useRef<HTMLDivElement>(null)
+  const setGoal = (goal: Saved['goal']) => patch({ goal })
+  const setListed = (listed: boolean) => patch({ listed })
+  const views = <ViewSwitch view={saved.view} onView={(view) => patch({ view })} />
+  const tree = saved.view === 'tree' && <EvolutionTree key={grown?.id} partner={grown} raising={raising} goal={raising ? saved.goal ?? null : null} onGoal={setGoal} listed={saved.listed} onListed={setListed} />
 
   const tile = selected ? TILE_BY_ID.get(selected)! : null
   return (
@@ -236,7 +241,7 @@ export function App() {
       </SidePanel>
       <main>
         <MapView geo={geo} viewport={map.viewport} world={map.world} far={far} statuses={statuses} done={done} pp={pp} access={access} visible={visible} layers={saved.layers} hideDone={saved.hideDone} selected={selected} nextId={next[0]?.id ?? null} onSelect={go} mode={moving ? 'moves' : 'progress'} teachers={teachers} />
-        {evolving && <div className="board" key={grown?.id} ref={board}>{!raising ? <LimitsOverview onPick={setPartner} /> : grown && <EvolutionBoard key={grown.id} partner={grown} raising={raising} goal={saved.goal ?? null} onGoal={(goal) => patch({ goal })} listed={saved.listed} onListed={(listed) => patch({ listed })} />}</div>}
+        {evolving && <div className="board" key={grown?.id} ref={board}>{!raising ? <>{views}{tree || <LimitsOverview onPick={setPartner} />}</> : grown && <EvolutionBoard key={grown.id} partner={grown} raising={raising} goal={saved.goal ?? null} onGoal={setGoal} listed={saved.listed} onListed={setListed} views={views} tree={tree} />}</div>}
         <div className="stage">
           {!evolving && <SearchBox visible={visible} onGo={go} />}
           <LangPicker onLang={(l) => { setLang(l); patch({ lang: l }) }} />

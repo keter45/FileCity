@@ -7,10 +7,13 @@ import { withPrerequisites } from './progress.ts'
 
 export type Layer = 'recruit' | 'quest' | 'toilet' | 'training' | 'shop' | 'chest'
 /** `lang` só existe depois que a pessoa escolhe um idioma. Antes disso vale o do navegador. */
-export interface Saved { done: string[]; layers: Record<Layer, boolean>; hideDone: boolean; reveal: boolean; lang?: Lang; mode: 'progress' | 'moves' | 'evolve'; partner?: string; learned: string[]; raising?: Raising; goal?: Goal; listed: boolean; layout: LayoutId }
+export interface Saved { done: string[]; layers: Record<Layer, boolean>; hideDone: boolean; reveal: boolean; lang?: Lang; mode: 'progress' | 'moves' | 'evolve'; partner?: string; learned: string[]; raising?: Raising; goal?: Goal; listed: boolean; view: 'list' | 'tree'; layout: LayoutId }
 /** `listed`: a pessoa abriu a lista de evoluções. Antes disso o modo Evolução não mostra nenhum nome. */
+/** `view`: ver as evoluções por critérios (padrão) ou em árvore. */
 /** Alvo sorteado no modo Evolução. Fica secreto até a pessoa pedir para ver. */
-export interface Goal { id: string; secret: boolean }
+export interface Goal { id: string; secret: boolean; /** Linha escolhida na árvore: quem vem depois de `id`. */ then?: string }
+/** Ao virar o Digimon seguido, o alvo passa a ser o próximo da linha. Outra evolução encerra a linha. */
+export const goalAfter = (goal: Goal | undefined, id: string): Goal | undefined => (goal?.then && !goal.secret && goal.id === id ? { id: goal.then, secret: false } : undefined)
 
 const KEY = 'dw1-map:v1'
 const DEFAULT: Saved = {
@@ -21,6 +24,7 @@ const DEFAULT: Saved = {
   mode: 'progress',
   learned: [],
   listed: false,
+  view: 'list',
   layout: 'simple',
 }
 
@@ -46,7 +50,7 @@ function load(): Saved {
       const done = new Set<string>(raw.done)
       for (const id of [...done]) if (OBJ_BY_ID.has(id)) { done.delete(id); for (const x of withPrerequisites(id, done)) done.add(x) }
       raw.done = [...done]
-      return { ...DEFAULT, ...raw, layers: { ...DEFAULT.layers, ...raw.layers }, layout: raw.layout === 'real' ? 'real' : 'simple', lang: isLang(raw.lang) ? raw.lang : undefined, learned: Array.isArray(raw.learned) ? raw.learned : [], raising: isRaising(raw.raising) ? raw.raising : undefined, goal: typeof raw.goal?.id === 'string' ? raw.goal : undefined }
+      return { ...DEFAULT, ...raw, layers: { ...DEFAULT.layers, ...raw.layers }, layout: raw.layout === 'real' ? 'real' : 'simple', view: raw.view === 'tree' ? 'tree' : 'list', lang: isLang(raw.lang) ? raw.lang : undefined, learned: Array.isArray(raw.learned) ? raw.learned : [], raising: isRaising(raw.raising) ? raw.raising : undefined, goal: typeof raw.goal?.id === 'string' ? raw.goal : undefined }
     }
   } catch { /* armazenamento indisponível ou corrompido: começa do zero */ }
   return DEFAULT
@@ -57,6 +61,12 @@ export function useSaved() {
   useEffect(() => {
     try { localStorage.setItem(KEY, JSON.stringify(saved)) } catch { /* sem espaço ou modo privado */ }
   }, [saved])
+  // Com o mapa aberto em duas abas, a outra acompanha. Sem isso, a mais antiga gravaria por cima da mais nova.
+  useEffect(() => {
+    const sync = (e: StorageEvent) => { if (e.key === KEY && e.newValue) setSaved(load()) }
+    addEventListener('storage', sync)
+    return () => removeEventListener('storage', sync)
+  }, [])
   const patch = useCallback((p: Partial<Saved>) => setSaved((s) => ({ ...s, ...p })), [])
   return [saved, patch] as const
 }

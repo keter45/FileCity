@@ -63,6 +63,7 @@ Escolha o Digimon e informe peso, falhas de cuidado, status e bônus. A tela mos
 - **Passou do limite:** com peso ou falhas acima do máximo, a evolução fica cinza e vai para o fim. Ela ainda é possível se os outros 3 critérios forem cumpridos.
 - **Mais de uma liberada:** ganha a maior média dos status pedidos, com HP e MP divididos por 10. Empates seguem a ordem do jogo.
 - **Lista de evoluções:** começa escondida, para não estragar a surpresa. Depois de aberta, continua aberta nas próximas visitas.
+- **Árvore:** segunda forma de ver, como a tela Chart do jogo e com um estágio a mais. Mostra de onde o Digimon vem e no que ele pode virar, do ovo ao Ultimate. Clique em qualquer um para escolher a linha até ele e comparar os requisitos de cada etapa, com a opção de trocar quem fica no meio. "Seguir esta linha" guarda a escolha: ao evoluir, o alvo passa para a próxima etapa.
 - **Seguir:** escolha uma evolução da lista para ver os critérios dela no topo e o que falta no aviso fixo. A lista recolhe e pode ser reaberta.
 - **Alvo secreto:** sorteia uma evolução que ainda não passou do limite e mostra só os critérios.
 - **Golpes aprendidos** no modo Golpes entram na conta. Dynamite Kick e Horizontal Kick contam em dobro.

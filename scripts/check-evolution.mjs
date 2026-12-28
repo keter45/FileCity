@@ -1,7 +1,10 @@
 // Confere o modo Evolução com exemplos conhecidos do jogo.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { PARTNER_BY_ID } from '../src/lib/moves.ts'
+import { PARTNER_BY_ID, PARTNERS } from '../src/lib/moves.ts'
+import { EVENTS, eggId, FAMILIES, layoutOf, nextOf, prevOf, stageOf, STAGES, TREE_IDS } from '../src/lib/tree.ts'
+import { UI } from '../src/i18n/ui.ts'
+import { goalAfter } from '../src/lib/store.ts'
 import { checkOf, drawGoal, EVOLVERS, evolutionsOf, fallbackOf, freshFor, inBand, readingOf, techCount, winnerOf, zoneOf } from '../src/lib/evolution.ts'
 
 const p = (id) => PARTNER_BY_ID.get(id)
@@ -20,6 +23,31 @@ for (const x of EVOLVERS) {
     assert.deepEqual(got, want, `${x.id}: peso ${weight}, falhas ${care}`)
   }
 }
+
+// Árvore: todos aparecem, a partir dos 4 ovos se chega a cada um que não depende de um evento, e nenhum cartão cobre outro.
+assert.equal(TREE_IDS.length, PARTNERS.length + 12)
+const reached = new Set(FAMILIES.map((f) => eggId(f.egg)))
+for (const id of reached) for (const x of nextOf(id)) reached.add(x)
+for (const id of TREE_IDS) {
+  assert(fs.existsSync(`public/assets/stickers/digimon/${id}.png`), `sem ícone: ${id}`)
+  if (!EVENTS.includes(id) && !['Monzaemon', 'Etemon', 'Digitamamon'].includes(id)) assert(reached.has(id), `sem caminho desde o ovo: ${id}`)
+  for (const x of nextOf(id)) assert(prevOf(x).includes(id) && STAGES.indexOf(stageOf(x)) >= STAGES.indexOf(stageOf(id)), `${id} → ${x}`)
+  for (const room of [300, 720, 1010, 1500]) {
+    const { nodes, edges, width, height } = layoutOf(id, room)
+    assert.equal(new Set(nodes.map((n) => n.id)).size, nodes.length)
+    for (const a of nodes) {
+      assert(a.x >= 0 && a.y >= 0 && a.x + a.w <= width && a.y + a.h <= height, `${a.id} fora da árvore de ${id}`)
+      for (const b of nodes) assert(a === b || a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${a.id} cobre ${b.id} na árvore de ${id}`)
+    }
+    assert(edges.every((e) => !/NaN|undefined/.test(e.d)))
+  }
+}
+assert.deepEqual(prevOf('Garurumon'), ['Gabumon', 'Penguinmon'])
+// Linha seguida: ao virar o do meio, o alvo passa a ser o final. Outra evolução ou alvo secreto encerra.
+const line = { id: 'Kuwagamon', secret: false, then: 'Piximon' }
+assert.deepEqual(goalAfter(line, 'Kuwagamon'), { id: 'Piximon', secret: false })
+for (const [goal, id] of [[line, 'Vegiemon'], [{ ...line, secret: true }, 'Kuwagamon'], [{ id: 'Kuwagamon', secret: false }, 'Kuwagamon'], [undefined, 'Agumon']]) assert.equal(goalAfter(goal, id), undefined)
+for (const ui of Object.values(UI)) for (const id of EVENTS) assert(ui.evolve.tree.event[id], `sem texto: ${id}`)
 
 // Limites que levam a Numemon.
 assert.deepEqual(zoneOf(p('Agumon')).weights, [[15, 45]])

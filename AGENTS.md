@@ -7,6 +7,7 @@ Antes de iniciar qualquer trabalho de design, leia e siga `F:\Projetos\AGENTS.md
 - `src/data/loot.json` é gerado por `scripts/build-data.mjs`. Não edite à mão.
 - `src/data/moves.json` é gerado por `scripts/build-moves.mjs`. As regras do modo Golpes ficam em `src/lib/moves.ts`, a tela em `src/components/MovesPanel.tsx` e os estilos em `src/moves.css`.
 - `src/data/evolutions.json` é gerado por `scripts/build-evolutions.mjs`. As regras do modo Evolução ficam em `src/lib/evolution.ts`, a tela em `src/components/EvolutionPanel.tsx` e os estilos em `src/evolution.css`. Com alvo secreto, nenhum texto ou ícone pode mostrar quem está vindo.
+- A árvore de evolução fica em `src/lib/tree.ts` (ligações e posições), `src/components/EvolutionTree.tsx` e no bloco "Árvore" de `src/evolution.css`. As ligações de Rookie em diante vêm de `evolutions.json`. Ovo, bebê, treinamento e eventos ficam em `tree.ts`. Os ovos são desenhados por `scripts/make-eggs.py`.
 - O leitor de saves do Reloaded fica em `src/lib/save.ts`, o acompanhamento ao vivo em `src/lib/liveSave.ts`, a janela em `src/components/SaveImport.tsx` e os estilos em `src/save.css`. Não coloque o save de ninguém no repositório: o teste monta um próprio.
 - Para testar sem tocar no progresso real de `localhost:5191`, use outro nome no mesmo servidor, como `http://teste.localhost:5191`.
 - O que abre cada passagem é o último campo da ligação em `world.ts` (ids de objetivo ou PP). `src/lib/access.ts` calcula o que está aberto, a borda e o que fica sob a névoa.

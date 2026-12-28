@@ -21,6 +21,7 @@ const PATHS = data.partners as Record<string, { to: string[]; weight: number }>
 export const canEvolve = (p: Partner) => p.id in PATHS
 /** Na ordem do jogo, que decide a prioridade. */
 export const evolutionsOf = (p: Partner): Evolution[] => PATHS[p.id].to.map((id) => EVOLUTIONS.get(id)!)
+export const evolutionOf = (id: string) => EVOLUTIONS.get(id)
 export const EVOLVERS = [...PARTNER_BY_ID.values()].filter(canEvolve)
 
 /** Para onde vai quem passa do prazo sem cumprir nada, e o prazo em horas no nível atual. */
