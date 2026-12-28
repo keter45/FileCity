@@ -5,6 +5,8 @@ import type { Ui } from '../i18n/ui.ts'
 import { bonusMet, CRITERIA, drawGoal, EVOLVERS, evolutionsOf, fallbackOf, fieldsOf, inBand, readingOf, STAT_KEYS, zoneOf, type Check as Checked, type Criterion, type Field, type Limit, type Raising, type Reading, type State, type Zone } from '../lib/evolution.ts'
 import type { Partner } from '../lib/moves.ts'
 import type { Goal } from '../lib/store.ts'
+import { stageOf } from '../lib/tree.ts'
+import { dueOf } from '../lib/young.ts'
 import { DigiIcon, StatIcon } from './Icons.tsx'
 import { Picker } from './MovesPanel.tsx'
 
@@ -71,25 +73,33 @@ function NumberField({ field, label, short, value, onChange, step, slide, unit, 
   )
 }
 
-export function RaisingPanel({ partner, raising, onPartner, onChange, onClear }: { partner: Partner | null; raising: Raising | null; onPartner: (id: string) => void; onChange: (p: Partial<Raising>) => void; onClear: () => void }) {
+/** Horas desde a última evolução, até o prazo final. A marca é quando já pode evoluir. */
+function LifeBar({ clock, from, until }: { clock: number; from: number; until: number }) {
+  const { ui } = useLang()
+  return <p className={`life${clock >= from ? ' ready' : ''}`}><span aria-hidden style={{ '--p': `${Math.min(100, (clock / until) * 100)}%`, '--at': `${(from / until) * 100}%` } as React.CSSProperties} /><b>{ui.evolve.hours(clock)}</b><span className="sr"> {ui.evolve.clock}</span></p>
+}
+
+export function RaisingPanel({ partner, young, clock, raising, onPartner, onChange, onClear, save, doubled }: { save: ReactNode; /** o número inclui golpe que conta em dobro */ doubled: boolean; partner: Partner | null; young: string | null; clock?: number; raising: Raising | null; onPartner: (id: string) => void; onChange: (p: Partial<Raising>) => void; onClear: () => void }) {
   const { ui } = useLang()
   const e = ui.evolve
   const [picking, setPicking] = useState(false)
   const used = useMemo(() => (partner && raising ? fieldsOf(partner) : null), [partner, raising])
   const set = (k: Field) => (n: number | null) => onChange({ [k]: n })
-  const choosing = picking || !partner || !raising || !used
-  const due = partner && raising ? fallbackOf(partner) : null
+  const choosing = picking || !raising || (!young && (!partner || !used))
+  const due = young ? { from: dueOf(young), until: dueOf(young) } : partner && raising ? fallbackOf(partner) : null
+  const stats = STAT_KEYS.filter((k) => young || used?.has(k))
   return (
     <>
-      {partner && (
+      {(partner || young) && (
         <section className="partner frame" aria-label={ui.moves.partner}>
-          <DigiIcon name={partner.id} />
-          <div><h2>{partner.id}</h2><p>{ui.moves.level[partner.level]}, {ui.moves.type[partner.type]}</p></div>
+          <DigiIcon name={young ?? partner!.id} />
+          <div><h2>{young ?? partner!.id}</h2><p>{young ? e.tree.stage[stageOf(young)] : `${ui.moves.level[partner!.level]}, ${ui.moves.type[partner!.type]}`}</p></div>
           {raising && <button type="button" className="swap" aria-expanded={picking} onClick={() => setPicking(!picking)}>{picking ? ui.moves.cancel : ui.moves.change}</button>}
-          {due && !choosing && <p className="due"><Clock aria-hidden />{e.when(due.from, due.until)}</p>}
+          {due && !choosing && <p className="due"><Clock aria-hidden />{due.from === due.until ? e.young.due(due.from) : e.when(due.from, due.until)}</p>}
+          {due && !choosing && clock !== undefined && <LifeBar clock={clock} {...due} />}
         </section>
       )}
-      <div className="book frame raising" key={partner?.id}>
+      <div className="book frame raising" key={young ?? partner?.id}>
         <div className="pane">
           {choosing ? (
             <>
@@ -101,26 +111,32 @@ export function RaisingPanel({ partner, raising, onPartner, onChange, onClear }:
               <fieldset>
                 <legend className="sr">{e.care}</legend>
                 <NumberField field="weight" label={e.weight} value={raising.weight} onChange={set('weight')} step unit="g" />
-                <NumberField field="care" label={e.mistakes} value={raising.care} onChange={set('care')} step hint={<>
+                {!young && <NumberField field="care" label={e.mistakes} value={raising.care} onChange={set('care')} step hint={<>
                   <p><Rich>{e.whatCounts}</Rich></p>
-                  <ul>{e.mistakesList.map((x, i) => { const Icon = MISTAKES[i]; return <li key={x}><Icon aria-hidden />{x}</li> })}</ul></>} />
+                  <ul>{e.mistakesList.map((x, i) => { const Icon = MISTAKES[i]; return <li key={x}><Icon aria-hidden />{x}</li> })}</ul></>} />}
               </fieldset>
               <fieldset>
                 <legend>{e.stats}</legend>
-                <div className="grid">{STAT_KEYS.filter((k) => used.has(k)).map((k) => <NumberField key={k} field={k} label={e.stat[k]} short={e.statShort[k]} value={raising[k]} onChange={set(k)} />)}</div>
+                <div className="grid">{stats.map((k) => <NumberField key={k} field={k} label={e.stat[k]} short={e.statShort[k]} value={raising[k]} onChange={set(k)} />)}</div>
               </fieldset>
-              <fieldset>
+              {young && <fieldset>
+                <legend>{e.bonus}</legend>
+                <NumberField field="techs" label={e.techs} value={raising.techs} onChange={set('techs')} step />
+                <p className="fine">{doubled ? e.doubled : e.young.techs}</p>
+              </fieldset>}
+              {!young && used && <fieldset>
                 <legend>{e.bonus}<small>{e.bonusHint}</small></legend>
                 {used.has('techs') && <NumberField field="techs" label={e.techs} value={raising.techs} onChange={set('techs')} step />}
+                {used.has('techs') && doubled && <p className="fine">{e.doubled}</p>}
                 {used.has('battles') && <NumberField field="battles" label={e.battles} value={raising.battles} onChange={set('battles')} step />}
                 {used.has('disc') && <NumberField field="disc" label={e.disc} value={raising.disc} onChange={set('disc')} slide />}
                 {used.has('happy') && <NumberField field="happy" label={e.happy} value={raising.happy} onChange={set('happy')} slide />}
                 {used.has('battles') && <p className="fine"><Rich>{e.battlesNote}</Rich></p>}
-              </fieldset>
+              </fieldset>}
             </>
           )}
         </div>
-        {!choosing && <footer><button type="button" className="link" onClick={onClear}><RotateCcw aria-hidden />{e.clear}</button></footer>}
+        <footer>{save}{!choosing && <button type="button" className="link" onClick={onClear}><RotateCcw aria-hidden />{e.clear}</button>}</footer>
       </div>
     </>
   )
@@ -200,9 +216,9 @@ function verdictOf(ui: Ui, partner: Partner, reading: Reading, goal: Goal | null
 }
 
 /** Resumo fixo no celular, onde os campos e o resultado não cabem juntos. */
-export function VerdictLine({ partner, raising, goal, listed }: { partner: Partner; raising: Raising; goal: Goal | null; listed: boolean }) {
+export function VerdictLine({ partner, raising, raised, goal, listed }: { partner: Partner; raising: Raising; raised: ReadonlySet<string>; goal: Goal | null; listed: boolean }) {
   const { ui } = useLang()
-  const v = verdictOf(ui, partner, readingOf(partner, raising), goal, listed)
+  const v = verdictOf(ui, partner, readingOf(partner, raising, raised), goal, listed)
   return <>{v.icon ? <DigiIcon name={v.icon} /> : <span className="mystery">?</span>}<span>{v.title}</span></>
 }
 
@@ -324,10 +340,10 @@ function Roulette({ partner, me, goal, check, onGoal }: { partner: Partner; me: 
   )
 }
 
-export function EvolutionBoard({ partner, raising: me, goal, onGoal, listed, onListed, views, tree }: { views: ReactNode; tree: ReactNode; partner: Partner; raising: Raising; goal: Goal | null; onGoal: (g: Goal | undefined) => void; listed: boolean; onListed: (open: boolean) => void }) {
+export function EvolutionBoard({ partner, raising: me, raised, goal, onGoal, listed, onListed, views, tree }: { views: ReactNode; tree: ReactNode; partner: Partner; raising: Raising; raised: ReadonlySet<string>; goal: Goal | null; onGoal: (g: Goal | undefined) => void; listed: boolean; onListed: (open: boolean) => void }) {
   const { ui } = useLang()
   const e = ui.evolve
-  const reading = useMemo(() => readingOf(partner, me), [partner, me])
+  const reading = useMemo(() => readingOf(partner, me, raised), [partner, me, raised])
   const { open, possible, over, winner } = reading
   const aim = goal ? [...open, ...possible, ...over].find((c) => c.evo.id === goal.id) ?? null : null
   const secret = !!aim && goal!.secret
@@ -389,7 +405,7 @@ export function EvolutionBoard({ partner, raising: me, goal, onGoal, listed, onL
           <details><summary>{e.how}</summary>
             <ol>
               <li><p><Rich>{e.howList.enable}</Rich></p><span className="pips enough" aria-hidden>{CRITERIA.map((c, i) => <i key={c} className={i < 3 ? 'on' : ''} />)}</span></li>
-              <li><p><Rich>{e.howList.fresh}</Rich></p><small>{e.howList.freshNote}</small></li>
+              <li><p><Rich>{e.howList.fresh}</Rich></p><small>{raised.size ? e.howList.freshKnown : e.howList.freshNote}</small></li>
               <li><p><Rich>{e.howList.average}</Rich></p><small><StatIcon name="hp" /><StatIcon name="mp" />{e.howList.averageNote}</small></li>
             </ol>
             <p className="fine">{e.sources}: <a href="https://digiworldwiki.com/en/evolutions/" target="_blank" rel="noreferrer">DigiWorldWiki</a>, <a href="http://phoenix-staffel.de/digimon/DigimonWorld/evolution.html" target="_blank" rel="noreferrer">Phoenix-Staffel</a>, <a href="https://fliegenfuerst.github.io/dw1/evolution/" target="_blank" rel="noreferrer">Evolution Helper</a>, <a href="https://digislots.fippi.io/" target="_blank" rel="noreferrer">Digislots</a></p></details>

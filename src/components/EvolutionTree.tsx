@@ -6,6 +6,7 @@ import { PARTNER_BY_ID, type Partner } from '../lib/moves.ts'
 import type { Goal, Saved } from '../lib/store.ts'
 import { COLORS, eggId, familyOf, isEvent, layoutOf, nextOf, prevOf, STAGES, stageOf, TREE_IDS, type Column, type Edge } from '../lib/tree.ts'
 import { bound, Needs, Pips, Rich } from './EvolutionPanel.tsx'
+import { topOf } from '../lib/young.ts'
 import { DigiIcon, StatIcon } from './Icons.tsx'
 
 /** As duas formas de ver o mesmo resultado. */
@@ -58,11 +59,12 @@ function Compare({ via, end, me, partner }: { via: Evolution; end: Evolution; me
   )
 }
 
-export function EvolutionTree({ partner, raising, goal, onGoal, listed, onListed }: { partner: Partner | null; raising: Raising | null; goal: Goal | null; onGoal: (g: Goal | undefined) => void; listed: boolean; onListed: (open: boolean) => void }) {
+export function EvolutionTree({ partner, young, raising, goal, onGoal, listed, onListed }: { partner: Partner | null; young: string | null; raising: Raising | null; goal: Goal | null; onGoal: (g: Goal | undefined) => void; listed: boolean; onListed: (open: boolean) => void }) {
   const { ui } = useLang()
   const e = ui.evolve
   const t = e.tree
-  const home = partner?.id ?? 'Agumon'
+  const mine = young ?? partner?.id
+  const home = mine ?? 'Agumon'
   const [id, setId] = useState(home)
   const [hot, setHot] = useState<string | null>(null)
   // A linha escolhida: o destino e, se ele estiver dois estágios à frente, por quem passar.
@@ -113,7 +115,7 @@ export function EvolutionTree({ partner, raising, goal, onGoal, listed, onListed
     if (box.current) box.current.scrollLeft = nextOf(id).length ? me.x - 24 : 0
   }, [map, id])
   const tracked = goal && !goal.secret ? [goal.id, goal.then] : []
-  const hidden = (n: { id: string; col: Column }) => !shown && (n.col === 'next' || n.col === 'after') && n.id !== partner?.id && !(id === partner?.id && tracked.includes(n.id))
+  const hidden = (n: { id: string; col: Column }) => !shown && (n.col === 'next' || n.col === 'after') && n.id !== mine && !(id === partner?.id && tracked.includes(n.id))
   const title = (col: Column) => {
     if (col === 'prev') return t.from
     const who = col === 'focus' ? id : col === 'next' ? steps[0] : steps.flatMap(nextOf)[0]
@@ -137,12 +139,14 @@ export function EvolutionTree({ partner, raising, goal, onGoal, listed, onListed
   const canTrack = check && !secret && (checks.size > 1 || !!line?.via)
   /** Como se chega a um Digimon só: critérios, evento ou ovo. */
   const howTo = (x: string) => {
-    const evo = evolutionOf(x), family = familyOf(x), mine = id === partner?.id ? checks.get(x) : undefined
+    const evo = evolutionOf(x), family = familyOf(x), own = id === partner?.id ? checks.get(x) : undefined
     if (isEvent(x)) return <p><Star aria-hidden /><span><Rich>{t.event[x]}</Rich></span></p>
-    if (evo) return <Needs check={mine ?? checkOf(evo, freshFor(prevOf(x)[0]), blank)} me={raising ?? freshFor(blank.id)} partner={blank} plain={!mine} />
+    if (evo) return <Needs check={own ?? checkOf(evo, freshFor(prevOf(x)[0]), blank)} me={raising ?? freshFor(blank.id)} partner={blank} plain={!own} />
     if (!family) return null
     const egg = t.egg[family.egg]
-    return <p><DigiIcon name={eggId(family.egg)} /><span><Rich>{stageOf(x) === 'egg' ? t.choose : stageOf(x) === 'rookie' ? t.splits(egg, ...family.rookies) : t.grows(egg)}</Rich></span></p>
+    const top = topOf(x)
+    return <><p><DigiIcon name={eggId(family.egg)} /><span><Rich>{stageOf(x) === 'egg' ? t.choose : stageOf(x) === 'rookie' ? t.splits(egg, ...family.rookies) : t.grows(egg)}</Rich></span></p>
+      {top && <p><StatIcon name={top[0]} /><span><Rich>{t.top(top.map((k) => e.stat[k]))}</Rich></span></p>}</>
   }
   return (
     <>
@@ -174,7 +178,7 @@ export function EvolutionTree({ partner, raising, goal, onGoal, listed, onListed
                   onClick={() => pick(n.id, n.col)} onPointerEnter={() => setHot(n.id)} onFocus={(ev) => { if (ev.target.matches(':focus-visible')) setHot(n.id) }} onBlur={() => setHot(null)}>
                   {secretly ? <><span aria-hidden>?</span><span className="sr">{t.hidden}</span></> : <><DigiIcon name={n.id} /><span>{nameOf(n.id)}</span></>}
                   {c && <Pips score={c.score} />}
-                  {n.id === partner?.id && <MapPin className="badge you" aria-label={t.yours} />}
+                  {n.id === mine && <MapPin className="badge you" aria-label={t.yours} />}
                   {id === partner?.id && tracked.includes(n.id) ? <Crosshair className="badge aim" aria-label={e.tracking} /> : !secretly && isEvent(n.id) && <Star className="badge" aria-hidden />}
                 </button>
               )

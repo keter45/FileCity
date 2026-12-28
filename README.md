@@ -68,15 +68,18 @@ Escolha o Digimon e informe peso, falhas de cuidado, status e bônus. A tela mos
 - **Alvo secreto:** sorteia uma evolução que ainda não passou do limite e mostra só os critérios.
 - **Golpes aprendidos** no modo Golpes entram na conta. Dynamite Kick e Horizontal Kick contam em dobro.
 
-O cálculo não considera os Digimon que você já teve, que perdem a vez para os inéditos. A evolução de In-Training para Rookie também fica de fora.
+- **Golpes de bebê e treinamento:** o modo Golpes lista o que ele já aprendeu e quantos golpes de cada Rookie possível já estão prontos. Os golpes não se perdem ao evoluir nem ao renascer, e contam para o bônus do Champion.
+- **Bebê e treinamento:** entram pelo save importado. Ganha o Rookie que pede o status mais alto (HP e MP valem um décimo), com o peso entre 10 e 20 g somando um ponto. A regra fica em `src/lib/young.ts` e vem do [dw_decomp](https://github.com/jype0/dw_decomp).
+
+Os Digimon que você já criou perdem a vez para os inéditos. Só o save importado diz quais são; sem ele, o cálculo ignora essa parte.
 
 Requisitos: [DigiWorldWiki](https://digiworldwiki.com/en/evolutions/). Ordem, prioridade e ícones de status do jogo: [Phoenix-Staffel](http://phoenix-staffel.de/digimon/DigimonWorld/evolution.html) e [guia de SydMontague](https://docs.google.com/document/d/1aHHXZXjZNDabFTWUdF055M0oshyC57kff5NVc2BTYGE/). Os requisitos das duas primeiras são iguais. Para refazer: `node scripts/build-evolutions.mjs <digimon.json da wiki> <digimon.js da Phoenix-Staffel>`.
 
 ## Importar save
 
-O botão "Importar save", no rodapé do painel, lê um save do Digimon World Reloaded (`.dw1save`) e preenche o mapa. O arquivo é lido no navegador e nunca é enviado. Os saves ficam em `%APPDATA%\Digimon World Reloaded\saves`.
+O botão "Importar save", no rodapé do painel nos três modos, lê um save do Digimon World Reloaded (`.dw1save`) e preenche o mapa. O arquivo é lido no navegador e nunca é enviado. Os saves ficam em `%APPDATA%\Digimon World Reloaded\saves`.
 
-- **Entra no mapa:** recrutas, vara de pesca, golpes aprendidos e, a partir de Rookie, o parceiro com peso, falhas, vitórias, disciplina, felicidade e status. O mapa vai até a tela em que o jogo foi salvo.
+- **Entra no mapa:** recrutas, vara de pesca, golpes aprendidos e o parceiro, de bebê em diante, com peso, falhas, vitórias, disciplina, felicidade, status, horas desde a última evolução e quais Digimon já foram criados. Ultimates não têm evolução, então só entram como parceiro. O mapa vai até a tela em que o jogo foi salvo.
 - **Quem manda:** o save decide os recrutas e os golpes. Missões e baús marcados à mão continuam, menos os que dependem de um recruta que o save não tem. A janela avisa o que vai sair, e dá para desfazer.
 - **Uma vez ou ao vivo:** escolher o arquivo lê o save uma vez. Arrastar o save (ou a pasta `saves`) liga o "Save ao vivo": a página relê o arquivo a cada 2 segundos e avisa o que mudou. Vale enquanto a aba estiver aberta. Testado no Chrome, no Edge e no Firefox. A mudança é percebida pela assinatura e pela hora dentro do save, porque o Firefox congela a data de um arquivo arrastado sozinho.
 - **Outro slot:** o mapa só passa para outro slot se for a mesma partida (mesmo jogador, mais tempo de jogo e nenhum recruta a menos). Se o slot acompanhado virar outro jogo, ele para e avisa.

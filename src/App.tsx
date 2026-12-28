@@ -17,7 +17,9 @@ import { usePanZoom } from './lib/usePanZoom.ts'
 import { Drawer } from './components/Drawer.tsx'
 import { EvolutionBoard, LimitsOverview, RaisingPanel, VerdictLine } from './components/EvolutionPanel.tsx'
 import { EvolutionTree, ViewSwitch } from './components/EvolutionTree.tsx'
+import { YoungBoard, YoungLine } from './components/YoungPanel.tsx'
 import { MovesPanel, TileFoes } from './components/MovesPanel.tsx'
+import { SaveImport } from './components/SaveImport.tsx'
 import { MapView } from './components/MapView.tsx'
 import { SidePanel } from './components/SidePanel.tsx'
 import { LangPicker, LayerBar, SearchBox } from './components/Toolbar.tsx'
@@ -129,9 +131,9 @@ export function App() {
   const applySave = useCallback((game: GameSave) => {
     const merged = mergeSave(game, done)
     const after = new Set(merged.done)
-    const undo = { done: saved.done, learned: saved.learned, partner: saved.partner, raising: saved.raising, goal: saved.goal }
-    // Bebês não têm golpes nem evolução nos outros modos: o parceiro de lá continua o mesmo.
-    patch({ done: [...after], learned: game.learned, ...(game.partner && { partner: game.partner, raising: game.raising, goal: game.partner === saved.partner ? saved.goal : goalAfter(saved.goal, game.partner) }) })
+    const undo = { done: saved.done, learned: saved.learned, partner: saved.partner, raising: saved.raising, young: saved.young, clock: saved.clock, raised: saved.raised, goal: saved.goal }
+    // Bebês não têm golpes: no modo Golpes, o parceiro continua o mesmo.
+    patch({ done: [...after], learned: game.learned, raised: game.raised, clock: game.clock, young: game.young, ...(game.young && { raising: game.raising }), ...(game.partner && { partner: game.partner, raising: game.raising, goal: game.partner === saved.partner ? saved.goal : goalAfter(saved.goal, game.partner) }) })
     return { after, removed: merged.removed, undo }
   }, [done, saved, patch])
   // O jogo salvou de novo: conta o que mudou, sem mover o mapa de quem está olhando.
@@ -156,7 +158,7 @@ export function App() {
     const { after, undo } = applySave(game)
     const points = prosperity(after)
     follow(next ?? null)
-    setToast({ text: (ui) => ui.save.applied(recruitCount(after), points), undo })
+    setToast({ text: (ui) => ui.save.applied(recruitCount(after), points, game.learned.length), undo })
     setPanel(false)
     if (game.tile && accessOf(after, points).reached.has(game.tile)) { const { x, y } = geo.at(game.tile); flyTo(x, y, insets(!!selected)) }
   }, [applySave, follow, geo, flyTo, selected])
@@ -172,7 +174,9 @@ export function App() {
 
   // Modo Golpes. O golpe escolhido vale só para a visita; parceiro e golpes aprendidos ficam salvos.
   const moving = saved.mode === 'moves'
-  const partner = (moving && PARTNER_BY_ID.get(saved.partner ?? '')) || null
+  // Com um bebê no save, dá para olhar os golpes de outro Digimon sem trocar o parceiro.
+  const [glance, setGlance] = useState<string | null>(null)
+  const partner = (moving && PARTNER_BY_ID.get((saved.young ? glance : saved.partner) ?? '')) || null
   const [moveId, setMoveId] = useState<string | null>(null)
   const move = (partner && moveId && MOVE_BY_ID.get(moveId)) || null
   const learned = useMemo(() => new Set(saved.learned), [saved.learned])
@@ -208,40 +212,44 @@ export function App() {
 
   // Modo Evolução. Usa o mesmo parceiro, e os golpes aprendidos já entram na conta.
   const evolving = saved.mode === 'evolve'
-  const grown = (evolving && PARTNER_BY_ID.get(saved.partner ?? '')) || null
+  const young = (evolving && saved.young) || null
+  const grown = (evolving && !young && PARTNER_BY_ID.get(saved.partner ?? '')) || null
+  const raised = useMemo(() => new Set(saved.raised), [saved.raised])
   const raising = useMemo<Raising | null>(() => {
-    if (!grown || !canEvolve(grown)) return null
-    const r = saved.raising ?? freshFor(grown.id)
+    if (!young && (!grown || !canEvolve(grown))) return null
+    const r = saved.raising ?? freshFor(young ?? grown!.id)
     return { ...r, techs: r.techs ?? techCount(learned) }
-  }, [grown, saved.raising, learned])
-  const setRaising = useCallback((p: Partial<Raising>) => { if (grown) patch({ raising: { ...(saved.raising ?? freshFor(grown.id)), ...p } }) }, [grown, saved.raising, patch])
+  }, [grown, young, saved.raising, learned])
+  const setRaising = useCallback((p: Partial<Raising>) => { const id = young ?? grown?.id; if (id) patch({ raising: { ...(saved.raising ?? freshFor(id)), ...p } }) }, [grown, young, saved.raising, patch])
   const clearRaising = useCallback(() => {
-    if (!grown) return
-    setToast({ text: (ui) => ui.evolve.cleared, undo: { raising: saved.raising } })
-    patch({ raising: freshFor(grown.id) })
-  }, [grown, saved.raising, patch])
+    const id = young ?? grown?.id
+    if (!id) return
+    setToast({ text: (ui) => ui.evolve.cleared, undo: { raising: saved.raising, clock: saved.clock } })
+    patch({ raising: freshFor(id), clock: undefined })
+  }, [grown, young, saved.raising, saved.clock, patch])
   const setPartner = useCallback((id: string) => {
     setMoveId(null)
-    if (id !== saved.partner) patch({ partner: id, raising: freshFor(id, saved.raising), goal: goalAfter(saved.goal, id) })
-  }, [saved.partner, saved.raising, saved.goal, patch])
+    if (id !== saved.partner || saved.young) patch({ partner: id, young: undefined, clock: undefined, raising: freshFor(id, saved.raising), goal: id === saved.partner ? saved.goal : goalAfter(saved.goal, id) })
+  }, [saved.partner, saved.young, saved.raising, saved.goal, patch])
   const board = useRef<HTMLDivElement>(null)
   const setGoal = (goal: Saved['goal']) => patch({ goal })
   const setListed = (listed: boolean) => patch({ listed })
   const views = <ViewSwitch view={saved.view} onView={(view) => patch({ view })} />
-  const tree = saved.view === 'tree' && <EvolutionTree key={grown?.id} partner={grown} raising={raising} goal={raising ? saved.goal ?? null : null} onGoal={setGoal} listed={saved.listed} onListed={setListed} />
+  const tree = saved.view === 'tree' && <EvolutionTree key={young ?? grown?.id} partner={grown} young={young} raising={grown ? raising : null} goal={grown && raising ? saved.goal ?? null : null} onGoal={setGoal} listed={saved.listed} onListed={setListed} />
 
+  const saving = { live, onImport: importSave, onStop: stopLive }
   const tile = selected ? TILE_BY_ID.get(selected)! : null
   return (
     <LangContext value={lang}>
     <div className={`app${panel ? ' panel-open' : ''}${tile ? ' drawer-open' : ''}${evolving ? ' evolving' : ''}`}>
-      <SidePanel done={done} pp={pp} statuses={statuses} next={next} readyCount={readyCount} onToggle={toggle} onGo={go} onReset={reset} saving={{ live, onImport: importSave, onStop: stopLive }} onClose={() => setPanel(false)} mode={saved.mode} onMode={setMode}>
+      <SidePanel done={done} pp={pp} statuses={statuses} next={next} readyCount={readyCount} onToggle={toggle} onGo={go} onReset={reset} saving={saving} onClose={() => setPanel(false)} mode={saved.mode} onMode={setMode}>
         {evolving
-          ? <RaisingPanel partner={grown} raising={raising} onPartner={setPartner} onChange={setRaising} onClear={clearRaising} />
-          : <MovesPanel partner={partner} move={move} learned={learned} world={reach} onPartner={setPartner} onMove={chooseMove} onLearn={learn} onGo={go} />}
+          ? <RaisingPanel key={young ?? grown?.id} doubled={saved.raising?.techs == null && techCount(learned) > learned.size} save={<SaveImport done={done} {...saving} />} partner={grown} young={young} clock={saved.clock} raising={raising} onPartner={setPartner} onChange={setRaising} onClear={clearRaising} />
+          : <MovesPanel partner={partner} young={saved.young ?? null} onHome={() => { setMoveId(null); setGlance(null) }} listed={saved.listed} save={<SaveImport done={done} {...saving} />} move={move} learned={learned} world={reach} onPartner={saved.young ? (id) => { setMoveId(null); setGlance(id) } : setPartner} onMove={chooseMove} onLearn={learn} onGo={go} />}
       </SidePanel>
       <main>
         <MapView geo={geo} viewport={map.viewport} world={map.world} far={far} statuses={statuses} done={done} pp={pp} access={access} visible={visible} layers={saved.layers} hideDone={saved.hideDone} selected={selected} nextId={next[0]?.id ?? null} onSelect={go} mode={moving ? 'moves' : 'progress'} teachers={teachers} />
-        {evolving && <div className="board" key={grown?.id} ref={board}>{!raising ? <>{views}{tree || <LimitsOverview onPick={setPartner} />}</> : grown && <EvolutionBoard key={grown.id} partner={grown} raising={raising} goal={saved.goal ?? null} onGoal={setGoal} listed={saved.listed} onListed={setListed} views={views} tree={tree} />}</div>}
+        {evolving && <div className="board" key={young ?? grown?.id} ref={board}>{young && raising ? <YoungBoard young={young} me={raising} raised={raised} listed={saved.listed} onListed={setListed} views={views} tree={tree} /> : !raising ? <>{views}{tree || <LimitsOverview onPick={setPartner} />}</> : grown && <EvolutionBoard key={grown.id} partner={grown} raising={raising} raised={raised} goal={saved.goal ?? null} onGoal={setGoal} listed={saved.listed} onListed={setListed} views={views} tree={tree} />}</div>}
         <div className="stage">
           {!evolving && <SearchBox visible={visible} onGo={go} />}
           <LangPicker onLang={(l) => { setLang(l); patch({ lang: l }) }} />
@@ -255,10 +263,10 @@ export function App() {
             </div>
           </div>}
         </div>
-        {evolving ? raising && grown && <button type="button" className="open-panel frame only-mobile" onClick={() => board.current?.scrollIntoView({ behavior: 'smooth' })}>
-          <VerdictLine partner={grown} raising={raising} goal={saved.goal ?? null} listed={saved.listed} /></button>
+        {evolving ? raising && (grown || young) && <button type="button" className="open-panel frame only-mobile" onClick={() => board.current?.scrollIntoView({ behavior: 'smooth' })}>
+          {young ? <YoungLine young={young} me={raising} raised={raised} listed={saved.listed} /> : <VerdictLine partner={grown!} raising={raising} raised={raised} goal={saved.goal ?? null} listed={saved.listed} />}</button>
         : <button type="button" className="open-panel frame only-mobile" onClick={() => { if (selected) close(); setPanel(true) }}>{moving
-          ? <><BicepsFlexed aria-hidden />{move ? move.name : partner ? ui.moves.pick : ui.moves.pickPartner}{move && <b>{ui.moves.short(places.size)}</b>}</>
+          ? <><BicepsFlexed aria-hidden />{move ? move.name : partner ? ui.moves.pick : saved.young ? ui.moves.knows(learned.size) : ui.moves.pickPartner}{move && <b>{ui.moves.short(places.size)}</b>}</>
           : <><ListChecks aria-hidden />{next[0] ? ui.nextUp(next[0][lang].name) : ui.objectives}<b>{pp} PP</b></>}</button>}
         {tile && <Drawer tile={tile} done={done} pp={pp} access={access} visible={visible} statuses={statuses} nextId={next[0]?.id ?? null} onToggle={toggle} onGo={go} onClose={closeDrawer}
           moves={moving ? { found: foesHere.length > 0, section: partner && access.reached.has(tile.id) && <TileFoes foes={foesHere} world={reach} partner={partner} move={move} learned={learned} onMove={chooseMove} /> } : null} />}

@@ -5,6 +5,7 @@ import screens from '../data/save-screens.json' with { type: 'json' }
 import { canEvolve, freshFor, type Raising } from './evolution.ts'
 import { MOVES, PARTNER_BY_ID } from './moves.ts'
 import { withPrerequisites, type Done } from './progress.ts'
+import { isYoung } from './young.ts'
 
 /** `empty`: partida criada, mas ainda sem Digimon parceiro. `none`: pasta sem nenhum save. */
 export type SaveProblem = 'type' | 'version' | 'damaged' | 'empty' | 'none'
@@ -24,9 +25,16 @@ export interface GameSave {
   /** objetivos que o save confirma */
   done: string[]
   learned: string[]
-  /** parceiro e cuidado, só a partir de Rookie */
+  /** parceiro, só a partir de Rookie */
   partner?: string
+  /** bebê ou em treinamento */
+  young?: string
+  /** peso, falhas, status e bônus de quem ainda evolui */
   raising?: Raising
+  /** horas desde a última evolução */
+  clock: number
+  /** todos os que a pessoa já criou nesta partida */
+  raised: string[]
   /** tela do mapa em que o jogo foi salvo */
   tile: string | null
 }
@@ -43,6 +51,8 @@ const SPECIES = ('Botamon Koromon Agumon Betamon Greymon Devimon Airdramon Tyran
 /** O sinal de "recrutado" de cada Digimon é este número mais o dele. */
 const RECRUITED = 200
 const HAS_FISHROD = 45
+/** O sinal de "já criado" segue a mesma conta. */
+const RAISED = 512
 /** Os golpes seguem a ordem do jogo. Dynamite Kick ocupa também o 48, e Horizontal Kick, o 57. */
 const SECOND_DYNAMITE = 48
 
@@ -85,8 +95,11 @@ export function readSave(file: Uint8Array): GameSave {
     done: [...RECRUITS.filter((id) => recruited.has(id)), ...(recruited.has('nanimon') ? NANIMON_IDS : []), ...(flag(HAS_FISHROD) ? ['fishrod'] : [])],
     learned,
     partner: partner?.id,
-    raising: partner && canEvolve(partner) ? {
-      ...freshFor(partner.id),
+    young: isYoung(species) ? species : undefined,
+    clock: num(0x236),
+    raised: SPECIES.filter((_, i) => flag(RAISED + i + 1)),
+    raising: isYoung(species) || (partner && canEvolve(partner)) ? {
+      ...freshFor(species),
       off: num(0x270), def: num(0x272), spd: num(0x274), brn: num(0x276), hp: num(0x280), mp: num(0x282),
       disc: num(0x208), happy: num(0x20a), weight: num(0x222), care: num(0x232), battles: num(0x234),
     } : undefined,

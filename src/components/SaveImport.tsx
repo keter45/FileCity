@@ -1,5 +1,5 @@
 import { useRef, useState, type DragEvent, type ReactNode } from 'react'
-import { Check, Copy, FileCheck2, FileUp, LockKeyhole, MapPin, Monitor, Radio, TriangleAlert, X } from 'lucide-react'
+import { Check, Copy, FileCheck2, FileUp, LockKeyhole, MapPin, Monitor, Radio, Sparkles, TriangleAlert, X } from 'lucide-react'
 import { OBJ_BY_ID } from '../data/objectives.ts'
 import { TILE_BY_ID } from '../data/world.ts'
 import { LANG_INFO } from '../i18n/lang.ts'
@@ -94,7 +94,8 @@ export function SaveImport({ done, live, onImport, onStop }: SaveProps) {
           <Who save={save} />
           <dl><div><dt>{t.recruits}</dt><dd>{recruitCount(after)}</dd></div><div><dt>PP</dt><dd>{prosperity(after)}</dd></div><div><dt>{t.moves}</dt><dd>{save.learned.length}</dd></div></dl>
           {leaving.length > 0 && <p className="sv-note warn"><TriangleAlert aria-hidden /><span>{t.leaves(leaving.length > 4 ? t.andMore(leaving.slice(0, 3).join(', '), leaving.length - 3) : leaving.join(', '))}</span></p>}
-          {found.live ? <p className="sv-note good"><Radio aria-hidden /><span>{t.willFollow(found.live.slot)}</span></p> : !save.partner && <p className="sv-note">{t.baby(save.species)}</p>}
+          {found.live ? <p className="sv-note good"><Radio aria-hidden /><span>{t.willFollow(found.live.slot)}</span></p>  : null}
+          {save.raising && <p className="sv-note"><Sparkles aria-hidden /><span>{rich(t.fills(save.species))}</span></p>}
           <div className="sv-acts"><button type="button" onClick={() => setFound(null)}>{t.other}</button>
             <button type="button" className="sv-main" autoFocus onClick={() => { dialog.current?.close(); onImport(save, found.live) }}><FileCheck2 aria-hidden />{found.live ? t.follow : t.apply}</button></div>
         </section> : following ? <section className="sv-game">

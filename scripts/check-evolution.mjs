@@ -5,6 +5,7 @@ import { PARTNER_BY_ID, PARTNERS } from '../src/lib/moves.ts'
 import { EVENTS, eggId, FAMILIES, layoutOf, nextOf, prevOf, stageOf, STAGES, TREE_IDS } from '../src/lib/tree.ts'
 import { UI } from '../src/i18n/ui.ts'
 import { goalAfter } from '../src/lib/store.ts'
+import { isYoung, kidOf, raceOf, ROOKIES } from '../src/lib/young.ts'
 import { checkOf, drawGoal, EVOLVERS, evolutionsOf, fallbackOf, freshFor, inBand, readingOf, techCount, winnerOf, zoneOf } from '../src/lib/evolution.ts'
 
 const p = (id) => PARTNER_BY_ID.get(id)
@@ -49,6 +50,25 @@ assert.deepEqual(goalAfter(line, 'Kuwagamon'), { id: 'Piximon', secret: false })
 for (const [goal, id] of [[line, 'Vegiemon'], [{ ...line, secret: true }, 'Kuwagamon'], [{ id: 'Kuwagamon', secret: false }, 'Kuwagamon'], [undefined, 'Agumon']]) assert.equal(goalAfter(goal, id), undefined)
 for (const ui of Object.values(UI)) for (const id of EVENTS) assert(ui.evolve.tree.event[id], `sem texto: ${id}`)
 
+// Treinamento: ganha quem pede o status mais alto. HP e MP valem um décimo.
+for (const f of FAMILIES) {
+  assert(isYoung(f.baby) && isYoung(f.kid) && kidOf(f.baby) === f.kid && f.rookies.every((x) => !isYoung(x)))
+  assert.deepEqual(ROOKIES[f.kid].map(([x]) => x).sort(), [...f.rookies].sort())
+}
+const race = (kid, x, raised = []) => raceOf(kid, me(kid, x), new Set(raised)).winner?.id ?? null
+const strong = { hp: 841, mp: 413, off: 61, def: 52, spd: 66, brn: 37 }
+assert.equal(race('Koromon', { ...strong, weight: 9 }), 'Agumon')
+assert.equal(race('Koromon', { ...strong, spd: 90, weight: 9 }), 'Gabumon')
+assert.equal(race('Botamon', { ...strong, spd: 90, weight: 9 }), 'Gabumon')
+// Dentro do peso, o inédito ganha um ponto, e o empate fica com o primeiro da ordem do jogo. Fora dele, só o status mais alto serve.
+assert.equal(race('Koromon', { ...strong, spd: 90, weight: 15 }, ['Gabumon']), 'Agumon')
+assert.equal(race('Koromon', { ...strong, weight: 15 }, ['Agumon']), 'Agumon')
+assert.equal(race('Koromon', { ...strong, weight: 21 }, ['Agumon']), 'Agumon')
+// Ataque não serve a nenhum dos dois de Tanemon.
+assert.equal(race('Tanemon', { off: 90, weight: 9 }), null)
+assert.equal(race('Tanemon', { off: 90, weight: 10 }), 'Palmon')
+assert.equal(race('Koromon', { weight: 15 }), null)
+
 // Limites que levam a Numemon.
 assert.deepEqual(zoneOf(p('Agumon')).weights, [[15, 45]])
 assert.deepEqual(zoneOf(p('Agumon')).badCare, [])
@@ -69,6 +89,11 @@ assert.equal(checkOf(evolutionsOf(p('Biyomon'))[0], me('Biyomon', {}), p('Biyomo
 // Exemplo de prioridade do guia de SydMontague: Greymon ganha com 115.
 const tie = me('Agumon', { hp: 1600, mp: 900, off: 160, def: 100, spd: 100, brn: 100 })
 assert.equal(winnerOf(evolutionsOf(p('Agumon')).filter((e) => ['Greymon', 'Centarumon', 'Monochromon', 'Tyrannomon'].includes(e.id)).map((evo) => ({ evo, enabled: true })), tie).id, 'Greymon')
+// Quem já foi criado não passa na frente de um inédito que vem antes.
+const pair = (...names) => names.map((id) => ({ evo: evolutionsOf(p('Agumon')).find((e) => e.id === id), enabled: true }))
+const quick = me('Agumon', { hp: 5000, off: 100, def: 500, spd: 100, brn: 100 })
+assert.equal(winnerOf(pair('Greymon', 'Tyrannomon'), quick).id, 'Tyrannomon')
+assert.equal(winnerOf(pair('Greymon', 'Tyrannomon'), quick, new Set(['Tyrannomon'])).id, 'Greymon')
 
 assert.equal(techCount(new Set(['dynamite-kick', 'fire-tower'])), 3)
 const start = me('Agumon', { weight: 30 })

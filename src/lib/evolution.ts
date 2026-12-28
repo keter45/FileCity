@@ -63,13 +63,14 @@ export function checkOf(evo: Evolution, me: Raising, partner: Partner): Check {
 }
 
 /** Entre as liberadas, vence a maior média dos status pedidos. Empate e soma acumulada seguem a ordem do jogo. */
-export function winnerOf(checks: Check[], me: Raising): Evolution | null {
+export function winnerOf(checks: Check[], me: Raising, raised: ReadonlySet<string> = new Set()): Evolution | null {
   let best: Evolution | null = null
   let top = 0
   let carry = 0
   let count = 0
   for (const { evo, enabled } of checks) {
-    if (!enabled) continue
+    // Quem já foi criado não toma o lugar de um inédito.
+    if (!enabled || (best && raised.has(evo.id) && !raised.has(best.id))) continue
     const keys = STAT_KEYS.filter((k) => evo.stats[k])
     count += keys.length
     carry = Math.floor((carry + keys.reduce((n, k) => n + Math.floor((me[k] ?? 0) / (k === 'hp' || k === 'mp' ? 10 : 1)), 0)) / count)
@@ -81,10 +82,10 @@ export function winnerOf(checks: Check[], me: Raising): Evolution | null {
 
 export interface Reading { open: Check[]; possible: Check[]; over: Check[]; winner: Evolution | null; nearest: Check }
 /** Liberadas primeiro, depois as possíveis. Quem passou do limite vai para o fim. */
-export function readingOf(partner: Partner, me: Raising): Reading {
+export function readingOf(partner: Partner, me: Raising, raised?: ReadonlySet<string>): Reading {
   const checks = evolutionsOf(partner).map((e) => checkOf(e, me, partner))
   const sorted = [...checks].sort((a, b) => b.score - a.score)
-  const winner = winnerOf(checks, me)
+  const winner = winnerOf(checks, me, raised)
   const open = sorted.filter((c) => c.enabled).sort((a, b) => Number(b.evo === winner) - Number(a.evo === winner))
   const possible = sorted.filter((c) => !c.enabled && !c.over)
   const over = sorted.filter((c) => !c.enabled && c.over)

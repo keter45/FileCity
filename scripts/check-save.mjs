@@ -11,15 +11,18 @@ import { prosperity } from '../src/lib/progress.ts'
 const fails = (bytes, problem) => assert.throws(() => readSave(bytes), (e) => e instanceof SaveError && e.problem === problem)
 
 // Patamon com Agumon e Betamon recrutados, vara de pesca e os dois chutes que ocupam dois números.
-const save = readSave(build({ at: 7, recruits: [3, 4], flags: [45], moves: [0, 44, 48, 49, 55, 57], shorts: { 0x1da: 8, 0x1dc: 15, 0x208: 58, 0x20a: -20, 0x222: 9, 0x232: 2, 0x234: 7, 0x270: 61, 0x272: 52, 0x274: 66, 0x276: 37, 0x280: 841, 0x282: 413 } }))
+const save = readSave(build({ at: 7, recruits: [3, 4], flags: [45, 512 + 2, 512 + 31], moves: [0, 44, 48, 49, 55, 57], shorts: { 0x1da: 8, 0x1dc: 15, 0x208: 58, 0x20a: -20, 0x222: 9, 0x232: 2, 0x234: 7, 0x236: 64, 0x270: 61, 0x272: 52, 0x274: 66, 0x276: 37, 0x280: 841, 0x282: 413 } }))
 assert.deepEqual(save, {
   at: 7000,
-  player: 'Tai', hours: 8, minutes: 15, species: 'Patamon', partner: 'Patamon', done: ['agumon', 'betamon', 'fishrod'], tile: 'TRAI00',
+  player: 'Tai', hours: 8, minutes: 15, species: 'Patamon', partner: 'Patamon', young: undefined, clock: 64, raised: ['Koromon', 'Patamon'], done: ['agumon', 'betamon', 'fishrod'], tile: 'TRAI00',
   learned: ['fire-tower', 'dynamite-kick', 'odor-spray', 'horizontal-kick'],
   raising: { hp: 841, mp: 413, off: 61, def: 52, spd: 66, brn: 37, disc: 58, happy: -20, techs: null, weight: 9, care: 2, battles: 7 },
 })
-const baby = readSave(build({ species: 2 }))
-assert.equal(baby.species, 'Koromon'); assert.equal(baby.partner, undefined); assert.equal(baby.raising, undefined)
+const baby = readSave(build({ species: 2, shorts: { 0x222: 9, 0x236: 10, 0x280: 841 } }))
+assert.deepEqual([baby.species, baby.partner, baby.young, baby.clock, baby.raising.hp, baby.raising.weight], ['Koromon', undefined, 'Koromon', 10, 841, 9])
+// Na forma final não há mais o que preencher.
+const last = readSave(build({ species: 12 }))
+assert.deepEqual([last.partner, last.young, last.raising], ['MetalGreymon', undefined, undefined])
 
 // Arquivos errados.
 fails(new Uint8Array(10), 'type')

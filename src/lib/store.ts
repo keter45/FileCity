@@ -4,12 +4,15 @@ import { isLang, type Lang } from '../i18n/lang.ts'
 import type { LayoutId } from './geometry.ts'
 import { isRaising, type Raising } from './evolution.ts'
 import { withPrerequisites } from './progress.ts'
+import { isYoung } from './young.ts'
 
 export type Layer = 'recruit' | 'quest' | 'toilet' | 'training' | 'shop' | 'chest'
 /** `lang` só existe depois que a pessoa escolhe um idioma. Antes disso vale o do navegador. */
-export interface Saved { done: string[]; layers: Record<Layer, boolean>; hideDone: boolean; reveal: boolean; lang?: Lang; mode: 'progress' | 'moves' | 'evolve'; partner?: string; learned: string[]; raising?: Raising; goal?: Goal; listed: boolean; view: 'list' | 'tree'; layout: LayoutId }
+export interface Saved { done: string[]; layers: Record<Layer, boolean>; hideDone: boolean; reveal: boolean; lang?: Lang; mode: 'progress' | 'moves' | 'evolve'; partner?: string; learned: string[]; raising?: Raising; young?: string; clock?: number; raised?: string[]; goal?: Goal; listed: boolean; view: 'list' | 'tree'; layout: LayoutId }
 /** `listed`: a pessoa abriu a lista de evoluções. Antes disso o modo Evolução não mostra nenhum nome. */
 /** `view`: ver as evoluções por critérios (padrão) ou em árvore. */
+/** `young`: bebê ou treinamento lido do save. Enquanto existir, `raising` é dele, e `partner` guarda o anterior para o modo Golpes. */
+/** `clock` e `raised`: horas desde a última evolução e quem já foi criado, também do save. */
 /** Alvo sorteado no modo Evolução. Fica secreto até a pessoa pedir para ver. */
 export interface Goal { id: string; secret: boolean; /** Linha escolhida na árvore: quem vem depois de `id`. */ then?: string }
 /** Ao virar o Digimon seguido, o alvo passa a ser o próximo da linha. Outra evolução encerra a linha. */
@@ -50,7 +53,7 @@ function load(): Saved {
       const done = new Set<string>(raw.done)
       for (const id of [...done]) if (OBJ_BY_ID.has(id)) { done.delete(id); for (const x of withPrerequisites(id, done)) done.add(x) }
       raw.done = [...done]
-      return { ...DEFAULT, ...raw, layers: { ...DEFAULT.layers, ...raw.layers }, layout: raw.layout === 'real' ? 'real' : 'simple', view: raw.view === 'tree' ? 'tree' : 'list', lang: isLang(raw.lang) ? raw.lang : undefined, learned: Array.isArray(raw.learned) ? raw.learned : [], raising: isRaising(raw.raising) ? raw.raising : undefined, goal: typeof raw.goal?.id === 'string' ? raw.goal : undefined }
+      return { ...DEFAULT, ...raw, layers: { ...DEFAULT.layers, ...raw.layers }, layout: raw.layout === 'real' ? 'real' : 'simple', view: raw.view === 'tree' ? 'tree' : 'list', lang: isLang(raw.lang) ? raw.lang : undefined, learned: Array.isArray(raw.learned) ? raw.learned : [], raising: isRaising(raw.raising) ? raw.raising : undefined, young: isYoung(raw.young) ? raw.young : undefined, clock: typeof raw.clock === 'number' ? raw.clock : undefined, raised: Array.isArray(raw.raised) ? raw.raised : undefined, goal: typeof raw.goal?.id === 'string' ? raw.goal : undefined }
     }
   } catch { /* armazenamento indisponível ou corrompido: começa do zero */ }
   return DEFAULT

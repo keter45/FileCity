@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, BicepsFlexed, Biohazard, Check, ChevronRight, Cog, Flame, Leaf, Lock, RotateCcw, Search, Snowflake, Star, TriangleAlert, Wind, type LucideIcon } from 'lucide-react'
 import { OBJ_BY_ID } from '../data/objectives.ts'
 import { REGION_BY_ID, TILE_BY_ID } from '../data/world.ts'
 import { useLang } from '../i18n/useLang.ts'
 import { gateFor } from '../lib/access.ts'
 import { ceilingOf, MOVE_BY_ID, movesOf, PARTNERS, spotsOf, STATS, teachersOf, tilesOf, typeFor, type Element, type Foe, type Level, type Move, type Partner, type Stat, type World } from '../lib/moves.ts'
+import { stageOf } from '../lib/tree.ts'
+import { kidOf, ROOKIES } from '../lib/young.ts'
 import { DigiIcon, opensText } from './Icons.tsx'
 
 const ELEMENTS: Record<Element, LucideIcon> = { FIRE: Flame, AIR: Wind, ICE: Snowflake, MECH: Cog, EARTH: Leaf, BATTLE: BicepsFlexed, FILTH: Biohazard }
@@ -91,8 +93,35 @@ export function Picker({ current, onPick, from = PARTNERS }: { current?: string;
   )
 }
 
+const Meter = ({ n, total }: { n: number; total: number }) => { const { ui } = useLang(); return <div className="meter" role="img" aria-label={ui.moves.learnedCount(n, total)}><i style={{ width: `${(n / total) * 100}%` }} /></div> }
+
+/** Bebê ou em treinamento: os golpes aprendidos continuam ao evoluir e ao renascer, e já dá para ver o que cada Rookie aproveita. */
+function YoungMoves({ young, learned, listed, onPartner, onLearn }: { young: string; learned: ReadonlySet<string>; listed: boolean; onPartner: (id: string) => void; onLearn: (id: string) => void }) {
+  const { ui } = useLang()
+  const known = [...learned].map((id) => MOVE_BY_ID.get(id)!).filter(Boolean).sort((a, b) => a.type.localeCompare(b.type) || b.power - a.power)
+  return (
+    <>
+      <p className="aside keeps">{ui.moves.keeps}</p>
+      {listed && <>
+        <h2>{ui.moves.readyFor}</h2>
+        <ul className="heirs">{ROOKIES[kidOf(young)].map(([id]) => {
+          const all = movesOf(PARTNERS.find((p) => p.id === id)!), n = all.filter((m) => learned.has(m.id)).length
+          return <li key={id}><button type="button" onClick={() => onPartner(id)}><DigiIcon name={id} /><span><strong>{id}</strong><Meter n={n} total={all.length} /></span><b>{n}/{all.length}</b><ChevronRight aria-hidden /></button></li>
+        })}</ul>
+      </>}
+      {known.length > 0 && <div className="known"><h2>{ui.moves.learnedList}</h2>
+        <ul>{known.map((m) => <li key={m.id}><ElementIcon type={m.type} />{m.name}<button type="button" className="link" aria-label={ui.moves.unlearn(m.name)} onClick={() => onLearn(m.id)}><RotateCcw aria-hidden />{ui.unmark}</button></li>)}</ul></div>}
+    </>
+  )
+}
+
 export interface MovesProps {
   partner: Partner | null
+  /** bebê ou em treinamento, lido do save. Com ele, `partner` é só o Digimon que a pessoa quis olhar. */
+  young: string | null
+  onHome: () => void
+  listed: boolean
+  save: ReactNode
   move: Move | null
   learned: ReadonlySet<string>
   world: World
@@ -102,7 +131,7 @@ export interface MovesProps {
   onGo: (tile: string, what?: string) => void
 }
 
-export function MovesPanel({ partner, move, learned, world, onPartner, onMove, onLearn, onGo }: MovesProps) {
+export function MovesPanel({ partner, young, onHome, listed, save, move, learned, world, onPartner, onMove, onLearn, onGo }: MovesProps) {
   const { ui } = useLang()
   const [picking, setPicking] = useState(false)
   const rows = useMemo(() => (partner ? movesOf(partner).map((m) => ({ m, n: tilesOf(spotsOf(teachersOf(m.id), partner, world).open).size })) : []), [partner, world])
@@ -110,27 +139,36 @@ export function MovesPanel({ partner, move, learned, world, onPartner, onMove, o
   const known = rows.filter(({ m }) => learned.has(m.id))
   const spots = useMemo(() => (partner && move ? spotsOf(teachersOf(move.id), partner, world) : null), [partner, move, world])
   const top = useMemo(() => (partner ? ceilingOf(partner, world) : null), [partner, world])
-  const choosing = picking || !partner
+  const choosing = picking || (!partner && !young)
   const power = (m: Move) => (m.power ? <>{ui.moves.power} <b>{m.power}</b></> : ui.moves.support)
   return (
     <>
+      {young && !partner && (
+        <section className="partner frame" aria-label={ui.moves.partner}>
+          <DigiIcon name={young} />
+          <div><h2>{young}</h2><p>{ui.evolve.tree.stage[stageOf(young)]}</p></div>
+          <button type="button" className="swap" aria-expanded={picking} onClick={() => setPicking(!picking)}>{picking ? ui.moves.cancel : ui.moves.seeOther}</button>
+          <p className="got">{ui.moves.knows(learned.size)}</p>
+        </section>
+      )}
       {partner && (
         <section className="partner frame" aria-label={ui.moves.partner}>
           <DigiIcon name={partner.id} />
           <div><h2>{partner.id}</h2><p>{ui.moves.level[partner.level]}, {ui.moves.type[partner.type]}</p></div>
           <button type="button" className="swap" aria-expanded={picking} onClick={() => setPicking(!picking)}>{picking ? ui.moves.cancel : ui.moves.change}</button>
-          {(!move || picking) && <><div className="meter" role="img" aria-label={ui.moves.learnedCount(known.length, rows.length)}><i style={{ width: `${(known.length / rows.length) * 100}%` }} /></div>
+          {(!move || picking) && <><Meter n={known.length} total={rows.length} />
           <p className="got">{ui.moves.learnedCount(known.length, rows.length)}</p></>}
         </section>
       )}
       <div className="book frame moves">
         <div className="pane">
+          {young && partner && !move && !picking && <button type="button" className="link back" onClick={onHome}><ArrowLeft aria-hidden />{ui.evolve.tree.backTo(young)}</button>}
           {choosing ? (
             <>
-              {!partner && <p className="ask">{ui.moves.ask}</p>}
+              {!partner && !young && <p className="ask">{ui.moves.ask}</p>}
               <Picker current={partner?.id} onPick={(id) => { setPicking(false); onPartner(id) }} />
             </>
-          ) : move && spots ? (
+          ) : !partner ? <YoungMoves young={young!} learned={learned} listed={listed} onPartner={onPartner} onLearn={onLearn} /> : move && spots ? (
             <div className="move-page" key={move.id}>
               <button type="button" className="link back" onClick={() => onMove(null)}><ArrowLeft aria-hidden />{ui.moves.back}</button>
               <header><ElementIcon type={move.type} /><div><h2>{move.name}</h2><p>{ui.moves.element[move.type]}<span>{power(move)}</span><span>MP <b>{move.mp}</b></span></p></div></header>
@@ -166,6 +204,7 @@ export function MovesPanel({ partner, move, learned, world, onPartner, onMove, o
             </>
           )}
         </div>
+        <footer>{save}</footer>
       </div>
     </>
   )

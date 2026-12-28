@@ -278,6 +278,35 @@ td:last-child .pin { right: -4px; }
 .vias button { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 12px 0 4px; background: var(--mist); font: 400 19px/1 var(--display); }
 .vias button:hover { background: #fff1bd; }
 .vias [aria-pressed='true'] { background: var(--sun); box-shadow: inset 0 0 0 3px var(--ink); }
+/* Bebê e treinamento: três status de cada Rookie, em barras na mesma escala. */
+.life { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin: 6px 6px 2px 9px; }
+.life > span[aria-hidden] { position: relative; flex: 1; height: 12px; background: linear-gradient(var(--sea-lit), var(--sea-lit)) 0 / var(--p) 100% no-repeat var(--mist); box-shadow: inset 0 0 0 2px var(--ink); }
+.life > span[aria-hidden]::after { content: ''; position: absolute; left: calc(var(--at) - 2px); top: -3px; bottom: -3px; width: 3px; background: var(--ink); }
+.life.ready > span[aria-hidden] { background-image: linear-gradient(var(--sun), var(--sun)); }
+.life b { font: 400 21px/1 var(--display); font-variant-numeric: tabular-nums; }
+.race { padding: 12px 16px 14px; display: grid; gap: 12px; container-type: inline-size; }
+.race > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.race > header button { display: flex; align-items: center; gap: var(--ig); min-height: 42px; padding: 0 12px; background: var(--sun); font-weight: 600; }
+.race > header button:hover { background: #ffd65c; }
+.runners { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.runners > li { padding: 10px 12px 12px; background: var(--mist); }
+.runners > .wins { background: var(--ok-bg); }
+.runners > li > div { display: flex; align-items: center; gap: 12px; }
+.runners .px { width: 60px; height: 60px; }
+.runners h4 { font: 400 28px/1 var(--display); }
+.runners p { display: flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 14.5px; color: var(--soft); }
+.runners p svg { width: 15px; height: 15px; stroke-width: 3.2; }
+.runners .wins p.lead { color: #0d5630; font-weight: 700; }
+.bars { display: grid; gap: 6px; margin-top: 10px; }
+.bars li { display: grid; grid-template-columns: 22px 42px minmax(0, 1fr) 34px; align-items: center; gap: var(--ig); font-size: 15px; }
+.bars i { height: 14px; background: linear-gradient(#8fa3b3, #8fa3b3) 0 / var(--p) 100% no-repeat #fff; box-shadow: inset 0 0 0 2px var(--ink); }
+.bars b { text-align: right; font-variant-numeric: tabular-nums; }
+.bars .top i { background-image: linear-gradient(var(--ok), var(--ok)); }
+.bars .top abbr { font-weight: 700; } .bars abbr { text-decoration: none; }
+.race-weight { display: flex; align-items: center; gap: var(--ig); }
+.race-weight svg { width: 17px; height: 17px; stroke-width: 3.4; } .race-weight.met { color: #0d5630; }
+@container (max-width: 520px) { .runners { grid-template-columns: minmax(0, 1fr); } }
+
 /* Uma tabela por assunto: nome, etapa do meio, seta e etapa final. */
 .compare { display: grid; grid-template-columns: repeat(3, minmax(max-content, 1fr)); align-items: start; gap: 10px; }
 /* Sem largura para três: status de um lado, cuidado e bônus empilhados do outro. */

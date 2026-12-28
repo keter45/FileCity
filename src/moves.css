@@ -33,6 +33,17 @@
 .known summary { display: flex; justify-content: space-between; padding: 9px 6px; font-weight: 650; }
 .known summary b { font: 400 20px/1.1 var(--display); color: var(--ok); }
 .known li { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 4px; }
+.pane .known h2, .pane .keeps + h2 { border: 0; }
+.pane .keeps { padding: 6px 4px 2px; }
+.known li .element { width: 30px; height: 30px; } .known li .element svg { width: 17px; height: 17px; }
+.heirs button { width: 100%; min-height: 64px; display: flex; align-items: center; gap: 10px; padding: 4px; text-align: left; }
+.heirs button:hover { background: var(--mist); }
+.heirs .px { width: 52px; height: 52px; }
+.heirs span { flex: 1; min-width: 0; display: grid; gap: 5px; }
+.heirs strong { font: 400 23px/1 var(--display); }
+.heirs .meter i { background: var(--ok); }
+.heirs b { font: 400 21px/1 var(--display); font-variant-numeric: tabular-nums; }
+.heirs svg { color: var(--soft); }
 .known li > svg { color: var(--ok); stroke-width: 3.5; }
 .known li .link { margin-left: auto; font-size: 14px; }
 
