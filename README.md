@@ -77,7 +77,7 @@ Requisitos: [DigiWorldWiki](https://digiworldwiki.com/en/evolutions/). Ordem, pr
 
 ## Importar save
 
-O botão "Importar save", no rodapé do painel nos três modos, lê um save do Digimon World Reloaded (`.dw1save`) e preenche o mapa. O arquivo é lido no navegador e nunca é enviado. Os saves ficam em `%APPDATA%\Digimon World Reloaded\saves`.
+O botão "Importar save", logo abaixo das abas nos três modos, lê um save do Digimon World Reloaded (`.dw1save`) e preenche o mapa. O arquivo é lido no navegador e nunca é enviado. Os saves ficam em `%APPDATA%\Digimon World Reloaded\saves`.
 
 - **Entra no mapa:** recrutas, vara de pesca, golpes aprendidos e o parceiro, de bebê em diante, com peso, falhas, vitórias, disciplina, felicidade, status, horas desde a última evolução e quais Digimon já foram criados. Ultimates não têm evolução, então só entram como parceiro. O mapa vai até a tela em que o jogo foi salvo.
 - **Quem manda:** o save decide os recrutas e os golpes. Missões e baús marcados à mão continuam, menos os que dependem de um recruta que o save não tem. A janela avisa o que vai sair, e dá para desfazer.

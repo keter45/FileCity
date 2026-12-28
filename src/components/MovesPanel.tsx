@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import { ArrowLeft, ArrowRight, BicepsFlexed, Biohazard, Check, ChevronRight, Cog, Flame, Leaf, Lock, RotateCcw, Search, Snowflake, Star, TriangleAlert, Wind, type LucideIcon } from 'lucide-react'
 import { OBJ_BY_ID } from '../data/objectives.ts'
 import { REGION_BY_ID, TILE_BY_ID } from '../data/world.ts'
@@ -121,7 +121,6 @@ export interface MovesProps {
   young: string | null
   onHome: () => void
   listed: boolean
-  save: ReactNode
   move: Move | null
   learned: ReadonlySet<string>
   world: World
@@ -131,7 +130,7 @@ export interface MovesProps {
   onGo: (tile: string, what?: string) => void
 }
 
-export function MovesPanel({ partner, young, onHome, listed, save, move, learned, world, onPartner, onMove, onLearn, onGo }: MovesProps) {
+export function MovesPanel({ partner, young, onHome, listed, move, learned, world, onPartner, onMove, onLearn, onGo }: MovesProps) {
   const { ui } = useLang()
   const [picking, setPicking] = useState(false)
   const rows = useMemo(() => (partner ? movesOf(partner).map((m) => ({ m, n: tilesOf(spotsOf(teachersOf(m.id), partner, world).open).size })) : []), [partner, world])
@@ -204,7 +203,6 @@ export function MovesPanel({ partner, young, onHome, listed, save, move, learned
             </>
           )}
         </div>
-        <footer>{save}</footer>
       </div>
     </>
   )

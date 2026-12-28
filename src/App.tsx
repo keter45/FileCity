@@ -19,7 +19,6 @@ import { EvolutionBoard, LimitsOverview, RaisingPanel, VerdictLine } from './com
 import { EvolutionTree, ViewSwitch } from './components/EvolutionTree.tsx'
 import { YoungBoard, YoungLine } from './components/YoungPanel.tsx'
 import { MovesPanel, TileFoes } from './components/MovesPanel.tsx'
-import { SaveImport } from './components/SaveImport.tsx'
 import { MapView } from './components/MapView.tsx'
 import { SidePanel } from './components/SidePanel.tsx'
 import { LangPicker, LayerBar, SearchBox } from './components/Toolbar.tsx'
@@ -244,8 +243,8 @@ export function App() {
     <div className={`app${panel ? ' panel-open' : ''}${tile ? ' drawer-open' : ''}${evolving ? ' evolving' : ''}`}>
       <SidePanel done={done} pp={pp} statuses={statuses} next={next} readyCount={readyCount} onToggle={toggle} onGo={go} onReset={reset} saving={saving} onClose={() => setPanel(false)} mode={saved.mode} onMode={setMode}>
         {evolving
-          ? <RaisingPanel key={young ?? grown?.id} doubled={saved.raising?.techs == null && techCount(learned) > learned.size} save={<SaveImport done={done} {...saving} />} partner={grown} young={young} clock={saved.clock} raising={raising} onPartner={setPartner} onChange={setRaising} onClear={clearRaising} />
-          : <MovesPanel partner={partner} young={saved.young ?? null} onHome={() => { setMoveId(null); setGlance(null) }} listed={saved.listed} save={<SaveImport done={done} {...saving} />} move={move} learned={learned} world={reach} onPartner={saved.young ? (id) => { setMoveId(null); setGlance(id) } : setPartner} onMove={chooseMove} onLearn={learn} onGo={go} />}
+          ? <RaisingPanel key={young ?? grown?.id} doubled={saved.raising?.techs == null && techCount(learned) > learned.size} partner={grown} young={young} clock={saved.clock} raising={raising} onPartner={setPartner} onChange={setRaising} onClear={clearRaising} />
+          : <MovesPanel partner={partner} young={saved.young ?? null} onHome={() => { setMoveId(null); setGlance(null) }} listed={saved.listed} move={move} learned={learned} world={reach} onPartner={saved.young ? (id) => { setMoveId(null); setGlance(id) } : setPartner} onMove={chooseMove} onLearn={learn} onGo={go} />}
       </SidePanel>
       <main>
         <MapView geo={geo} viewport={map.viewport} world={map.world} far={far} statuses={statuses} done={done} pp={pp} access={access} visible={visible} layers={saved.layers} hideDone={saved.hideDone} selected={selected} nextId={next[0]?.id ?? null} onSelect={go} mode={moving ? 'moves' : 'progress'} teachers={teachers} />

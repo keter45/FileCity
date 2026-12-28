@@ -79,7 +79,7 @@ function LifeBar({ clock, from, until }: { clock: number; from: number; until: n
   return <p className={`life${clock >= from ? ' ready' : ''}`}><span aria-hidden style={{ '--p': `${Math.min(100, (clock / until) * 100)}%`, '--at': `${(from / until) * 100}%` } as React.CSSProperties} /><b>{ui.evolve.hours(clock)}</b><span className="sr"> {ui.evolve.clock}</span></p>
 }
 
-export function RaisingPanel({ partner, young, clock, raising, onPartner, onChange, onClear, save, doubled }: { save: ReactNode; /** o número inclui golpe que conta em dobro */ doubled: boolean; partner: Partner | null; young: string | null; clock?: number; raising: Raising | null; onPartner: (id: string) => void; onChange: (p: Partial<Raising>) => void; onClear: () => void }) {
+export function RaisingPanel({ partner, young, clock, raising, onPartner, onChange, onClear, doubled }: { /** o número inclui golpe que conta em dobro */ doubled: boolean; partner: Partner | null; young: string | null; clock?: number; raising: Raising | null; onPartner: (id: string) => void; onChange: (p: Partial<Raising>) => void; onClear: () => void }) {
   const { ui } = useLang()
   const e = ui.evolve
   const [picking, setPicking] = useState(false)
@@ -136,7 +136,7 @@ export function RaisingPanel({ partner, young, clock, raising, onPartner, onChan
             </>
           )}
         </div>
-        <footer>{save}{!choosing && <button type="button" className="link" onClick={onClear}><RotateCcw aria-hidden />{e.clear}</button>}</footer>
+        {!choosing && <footer><button type="button" className="link" onClick={onClear}><RotateCcw aria-hidden />{e.clear}</button></footer>}
       </div>
     </>
   )

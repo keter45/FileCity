@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
-import { ArrowDownToLine, Check, Copy, FileCheck2, FileUp, FolderOpen, History, LockKeyhole, MapPin, Monitor, Radio, Sparkles, TriangleAlert, X } from 'lucide-react'
+import { ArrowDownToLine, Check, Copy, FileCheck2, FileDown, FileUp, FolderOpen, History, LockKeyhole, MapPin, Monitor, Radio, Sparkles, TriangleAlert, X } from 'lucide-react'
 import { OBJ_BY_ID } from '../data/objectives.ts'
 import { TILE_BY_ID } from '../data/world.ts'
 import { LANG_INFO } from '../i18n/lang.ts'
@@ -103,7 +103,7 @@ export function SaveImport({ done, live, onImport, onStop }: SaveProps) {
   const clock = (at: number) => new Date(at).toLocaleTimeString(LANG_INFO[lang].html, { hour: '2-digit', minute: '2-digit' })
   return (
     <>
-      <button type="button" className={`link save-open${live ? ' on' : ''}`} onClick={show}>{live && <i className="sv-dot" aria-hidden />}{live ? t.live : t.open}</button>
+      <button type="button" className={`save-open${live ? ' on' : ''}`} onClick={show}>{live ? <i className="sv-dot" aria-hidden /> : <FileDown aria-hidden />}{live ? t.live : t.open}</button>
       <dialog className={`frame sv${over ? ' over' : ''}`} ref={dialog} aria-labelledby="save-title"
         onDragOver={(e) => drag(e, true)} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false) }}
         onDrop={(e) => { drag(e, false); drop(e.dataTransfer) }}>

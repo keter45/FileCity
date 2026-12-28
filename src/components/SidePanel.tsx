@@ -48,10 +48,13 @@ export function SidePanel({ done, pp, statuses, next, readyCount, onToggle, onGo
         <h1><Wordmark /></h1>
         <button type="button" className="icon-btn frame only-mobile" onClick={onClose} aria-label={ui.closePanel}><X aria-hidden /></button>
       </header>
-      <div className="modes frame" role="group" aria-label={ui.modes.label}>
+      <div className="top frame">
+      <div className="modes" role="group" aria-label={ui.modes.label}>
         <button type="button" aria-pressed={mode === 'progress'} onClick={() => onMode('progress')}><ListChecks aria-hidden />{ui.modes.progress}</button>
         <button type="button" aria-pressed={mode === 'moves'} onClick={() => onMode('moves')}><BicepsFlexed aria-hidden />{ui.modes.moves}</button>
         <button type="button" aria-pressed={mode === 'evolve'} onClick={() => onMode('evolve')}><Sparkles aria-hidden />{ui.modes.evolve}</button>
+      </div>
+      <SaveImport done={done} {...saving} />
       </div>
       {mode !== 'progress' ? children : <>
       <section className="score frame" aria-label={ui.yourProgress}>
@@ -124,7 +127,6 @@ export function SidePanel({ done, pp, statuses, next, readyCount, onToggle, onGo
           })}
       </div>
       <footer>
-        <SaveImport done={done} {...saving} />
         <button type="button" className="link" onClick={() => dialog.current?.showModal()} disabled={!done.size} title={ui.reset}>{ui.resetShort}</button>
         <a className="link" href={LANG_INFO[lang].guide}>{ui.guide.link}</a>
         <details className="sources"><summary>{ui.sources}</summary>

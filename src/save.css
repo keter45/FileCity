@@ -1,10 +1,13 @@
 /* Importar save: mini guia, escolha do arquivo e conferência. */
-.save-open { color: var(--ink); font-weight: 650; }
-.save-open.on { display: flex; align-items: center; gap: 6px; }
+/* Fica na moldura das abas, porque o save preenche as três. */
+.top { flex: none; }
+.save-open { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 6px; background: var(--sun); font-weight: 700; }
+.save-open:hover { background: #ffd65c; }
+.save-open.on, .save-open.on:hover { background: var(--ok-bg); color: #0d5630; }
 .sv-dot { flex: none; width: 10px; height: 10px; background: var(--ok); animation: sv-beat 2s steps(2, jump-none) infinite; }
 @keyframes sv-beat { to { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .sv-dot { animation: none; } }
-dialog.sv { width: min(540px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 18px 22px 16px; overflow-y: auto; }
+dialog.sv { font-size: 15px; width: min(540px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 18px 22px 16px; overflow-y: auto; }
 dialog.sv[open] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .sv header { display: flex; align-items: center; justify-content: space-between; margin-bottom: -10px; }
 .sv h2 { margin: 0; }
