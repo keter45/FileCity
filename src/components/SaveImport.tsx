@@ -1,5 +1,5 @@
-import { useRef, useState, type DragEvent, type ReactNode } from 'react'
-import { Check, Copy, FileCheck2, FileUp, LockKeyhole, MapPin, Monitor, Radio, Sparkles, TriangleAlert, X } from 'lucide-react'
+import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
+import { ArrowDownToLine, Check, Copy, FileCheck2, FileUp, FolderOpen, History, LockKeyhole, MapPin, Monitor, Radio, Sparkles, TriangleAlert, X } from 'lucide-react'
 import { OBJ_BY_ID } from '../data/objectives.ts'
 import { TILE_BY_ID } from '../data/world.ts'
 import { LANG_INFO } from '../i18n/lang.ts'
@@ -48,6 +48,21 @@ export function SaveImport({ done, live, onImport, onStop }: SaveProps) {
     if (matchMedia('(max-width: 860px)').matches) setWay('once')
     dialog.current?.showModal()
   }
+  // Arrastar um arquivo por cima do mapa já abre a janela, pronta para receber. Sem isso, o navegador trocaria a página pelo arquivo.
+  const open = useRef(show)
+  useEffect(() => { open.current = show })
+  useEffect(() => {
+    // Uma imagem da própria página arrastada sem querer também conta como arquivo.
+    let ours = false
+    const start = () => { ours = true }
+    const end = () => { ours = false }
+    const files = (e: globalThis.DragEvent) => !ours && !!e.dataTransfer?.types.includes('Files')
+    const enter = (e: globalThis.DragEvent) => { if (files(e) && dialog.current && !document.querySelector('dialog[open]')) { setWay('live'); open.current() } }
+    const hold = (e: globalThis.DragEvent) => { if (files(e)) e.preventDefault() }
+    addEventListener('dragstart', start); addEventListener('dragend', end)
+    addEventListener('dragenter', enter); addEventListener('dragover', hold); addEventListener('drop', hold)
+    return () => { removeEventListener('dragstart', start); removeEventListener('dragend', end); removeEventListener('dragenter', enter); removeEventListener('dragover', hold); removeEventListener('drop', hold) }
+  }, [])
   const attempt = async (look: () => Promise<{ game: GameSave; live?: Live }>) => {
     setFound(null); setProblem(null)
     try { setFound(await look()) } catch (e) { setProblem(e instanceof SaveError ? e.problem : 'damaged') }
@@ -64,13 +79,18 @@ export function SaveImport({ done, live, onImport, onStop }: SaveProps) {
     void attempt(async () => { const next = await firstLook(source); return { game: next.game, live: next } })
   }
   const path = useRef<HTMLElement>(null)
+  /** copiar falhou: o caminho aparece para copiar à mão */
+  const [byHand, setByHand] = useState(false)
   const copy = async () => {
     try { await navigator.clipboard.writeText(FOLDER); setCopied(true) } catch {
       // Navegador que bloqueia a área de transferência: tenta o jeito antigo. Se falhar, o caminho fica selecionado para Ctrl+C.
       getSelection()?.selectAllChildren(path.current!)
-      setCopied(document.execCommand('copy'))
+      const ok = document.execCommand('copy')
+      setCopied(ok); setByHand(!ok)
     }
   }
+  /** Um site não pode abrir uma pasta do computador, mas a janela de arquivos aceita o caminho colado. */
+  const choose = async () => { if (!matchMedia('(max-width: 860px)').matches) await copy(); input.current?.click() }
   // Sem o preventDefault, soltar o arquivo fora do lugar trocaria a página por ele.
   const drag = (e: DragEvent, on: boolean) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; setOver(on) }
 
@@ -112,17 +132,16 @@ export function SaveImport({ done, live, onImport, onStop }: SaveProps) {
           <p>{auto ? t.introLive : t.intro}</p>
           <p className="sv-note only-mobile"><Monitor aria-hidden /><span>{t.onPhone}</span></p>
           <ol className="sv-steps">
-            <li><strong>{t.steps.copy}</strong>
-              <div className="sv-path"><code ref={path} aria-label={t.pathLabel}>{FOLDER}</code>
-                <button type="button" onClick={copy}>{copied ? <Check aria-hidden /> : <Copy aria-hidden />}<span role="status">{copied ? t.copied : t.copy}</span></button></div></li>
-            <li><strong>{rich(auto ? t.steps.run : t.steps.paste)}</strong>
+            <li>{auto ? <button type="button" className={`sv-main${copied ? ' done' : ''}`} onClick={copy}>{copied ? <Check aria-hidden /> : <Copy aria-hidden />}<span role="status">{copied ? t.copied : t.steps.copy}</span></button> : <button type="button" className="sv-main" onClick={choose}><FolderOpen aria-hidden /><span className="no-mobile">{t.choose}</span><span className="only-mobile">{t.chooseHere}</span></button>}
+              <div className={`sv-path${byHand ? '' : ' sv-spare'}`}><code ref={path} aria-label={t.pathLabel} aria-hidden={!byHand}>{FOLDER}</code></div></li>
+            <li className="no-mobile"><strong>{auto ? <>{t.steps.run} <kbd>Windows</kbd> + <kbd>R</kbd>, </> : <>{t.steps.paste} </>}<kbd>Ctrl</kbd> + <kbd>V</kbd> {t.steps.then} <kbd>Enter</kbd></strong>
               <div className="sv-mock sv-name" aria-hidden><span>{auto ? t.runLabel : t.fileName}</span><i>{FOLDER}</i><em>{auto ? 'OK' : t.openFile}</em></div></li>
             <li><strong>{rich(auto ? t.steps.drag : t.steps.pick)}</strong>
               <div className="sv-mock sv-files" aria-hidden>{SLOTS.map((s, i) => <span key={s} className={i === 2 ? 'sv-hit' : ''}><FileUp />{s}{i === 2 && <em>{t.newest}</em>}</span>)}</div></li>
           </ol>
           {problem && <p className="sv-note bad" role="alert"><TriangleAlert aria-hidden /><span>{rich(t.problem[problem])}</span></p>}
-          {auto ? <p className="sv-drop"><FileUp aria-hidden />{over ? t.dropNow : t.drop}</p>
-            : <button type="button" className="sv-main" onClick={() => input.current?.click()}><FileUp aria-hidden />{t.choose}</button>}
+          {auto ? <p className="sv-drop"><FileUp aria-hidden />{over ? t.dropNow : t.drop}</p> : null}
+          <p className="sv-note no-mobile">{auto ? <ArrowDownToLine aria-hidden /> : <History aria-hidden />}<span>{rich(auto ? t.nextLive : t.nextTime)}</span></p>
           <p className="sv-private"><LockKeyhole aria-hidden />{t.private}</p>
         </>}
       </dialog>
